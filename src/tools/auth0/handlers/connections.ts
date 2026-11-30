@@ -276,6 +276,7 @@ export const restoreUnresolvedOptions = (
 };
 
 // options is replaced whole on update, so a local config without assertion_decryption_settings would wipe the live value.
+// An explicit null (an empty YAML key) also keeps the live value.
 // exported only for unit testing purposes
 export const preserveAssertionDecryptionSettings = (
   connection: Asset,

@@ -1369,6 +1369,40 @@ describe('#connections handler', () => {
         ).to.deep.equal({});
       });
 
+      it('should copy the stored setting into empty local options', () => {
+        const existing = [
+          { name: 'a', strategy: 'samlp', options: { assertion_decryption_settings: stored } },
+        ];
+        expect(
+          connections.preserveAssertionDecryptionSettings(
+            { name: 'a', strategy: 'samlp', options: {} },
+            existing
+          )
+        ).to.deep.equal({ options: { assertion_decryption_settings: stored } });
+      });
+
+      it('should preserve the setting for pingfederate connections', () => {
+        const existing = [
+          {
+            name: 'ping',
+            strategy: 'pingfederate',
+            options: { assertion_decryption_settings: stored },
+          },
+        ];
+        expect(
+          connections.preserveAssertionDecryptionSettings(
+            {
+              name: 'ping',
+              strategy: 'pingfederate',
+              options: { pingFederateBaseUrl: 'https://x' },
+            },
+            existing
+          )
+        ).to.deep.equal({
+          options: { pingFederateBaseUrl: 'https://x', assertion_decryption_settings: stored },
+        });
+      });
+
       it('should send the live value in the update payload', async () => {
         const auth0 = {
           connections: {
