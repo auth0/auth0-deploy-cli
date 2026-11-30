@@ -26,6 +26,15 @@ const connectionOptionsSchema = {
     api_enable_groups: {
       type: 'boolean',
     },
+    assertion_decryption_settings: {
+      type: 'object',
+      nullable: true,
+      properties: {
+        algorithm_profile: { type: 'string' },
+        algorithm_exceptions: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['algorithm_profile'],
+    },
     dpop_signing_alg: {
       type: 'string',
       enum: ['ES256', 'ES384', 'ES512', 'Ed25519'],
@@ -264,6 +273,22 @@ export const restoreUnresolvedOptions = (
   });
 
   return { options };
+};
+
+// options is replaced whole on update, so a local config without assertion_decryption_settings would wipe the live value.
+// exported only for unit testing purposes
+export const preserveAssertionDecryptionSettings = (
+  connection: Asset,
+  existingConnections: Asset[] | null
+): Pick<Asset, 'options'> | {} => {
+  if (!connection.options || connection.options.assertion_decryption_settings != null) return {};
+
+  const stored = existingConnections?.find(
+    (c) => c.name === connection.name && c.strategy === connection.strategy
+  )?.options?.assertion_decryption_settings;
+  if (stored == null) return {};
+
+  return { options: { ...connection.options, assertion_decryption_settings: cloneDeep(stored) } };
 };
 
 /**
@@ -959,9 +984,14 @@ export default class ConnectionsHandler extends DefaultAPIHandler {
         ...this.getFormattedOptions(connection, managedClients),
       };
 
-      return {
+      const restored = {
         ...withOptions,
         ...restoreUnresolvedOptions(withOptions, existingConnections, this.warnedRestoredOptions),
+      };
+
+      return {
+        ...restored,
+        ...preserveAssertionDecryptionSettings(restored, existingConnections),
         ...(enabledClients !== undefined && { enabled_clients: enabledClients }),
       };
     });

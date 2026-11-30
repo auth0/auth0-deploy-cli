@@ -99,6 +99,41 @@ describe('#connections handler', () => {
       expect(ajv.errors).to.be.null;
     });
 
+    it('should allow assertion_decryption_settings with a profile and exceptions', () => {
+      const ajv = new Ajv({ useDefaults: true, nullable: true });
+      const assets = [
+        {
+          name: 'samlp-connection',
+          strategy: 'samlp',
+          options: {
+            assertion_decryption_settings: {
+              algorithm_profile: 'v2026-1',
+              algorithm_exceptions: ['rsa-1_5'],
+            },
+          },
+        },
+      ];
+
+      expect(ajv.validate(connections.schema, assets)).to.equal(true);
+
+      assets[0].options.assertion_decryption_settings = null;
+      expect(ajv.validate(connections.schema, assets)).to.equal(true);
+    });
+
+    it('should reject assertion_decryption_settings without algorithm_profile or with bad types', () => {
+      const ajv = new Ajv({ useDefaults: true, nullable: true });
+      for (const settings of [{}, { algorithm_profile: 'v2026-1', algorithm_exceptions: 'rsa' }]) {
+        const assets = [
+          {
+            name: 'samlp-connection',
+            strategy: 'samlp',
+            options: { assertion_decryption_settings: settings },
+          },
+        ];
+        expect(ajv.validate(connections.schema, assets)).to.equal(false);
+      }
+    });
+
     it('should allow cross_app_access_requesting_app with active boolean', () => {
       const ajv = new Ajv({ useDefaults: true, nullable: true });
       const assets = [
@@ -1242,6 +1277,129 @@ describe('#connections handler', () => {
             null
           )
         ).to.deep.equal({});
+      });
+    });
+
+    describe('assertion_decryption_settings preservation', () => {
+      const stored = { algorithm_profile: 'v2026-1', algorithm_exceptions: ['rsa-1_5'] };
+
+      const run = async (existingOptions, localOptions, { existingStrategy = 'samlp' } = {}) => {
+        const auth0 = {
+          connections: {
+            list: (params) =>
+              mockPagedData(params, 'connections', [
+                {
+                  id: 'con_saml',
+                  name: 'saml-conn',
+                  strategy: existingStrategy,
+                  options: existingOptions,
+                },
+              ]),
+          },
+          clients: { list: (params) => mockPagedData(params, 'clients', []) },
+          pool,
+        };
+        const handler = new connections.default({ client: pageClient(auth0), config });
+        handler.scimHandler = scimHandlerMock;
+        const assets = {
+          connections: [{ name: 'saml-conn', strategy: 'samlp', options: localOptions }],
+        };
+        return [await handler.calcChanges(assets), await handler.dryRunChanges(assets)];
+      };
+
+      it('should keep the live value when the local options omit it', async () => {
+        for (const changes of await run(
+          { signInEndpoint: 'https://old', assertion_decryption_settings: stored },
+          { signInEndpoint: 'https://new' }
+        )) {
+          expect(changes.update).to.have.lengthOf(1);
+          expect(changes.update[0].options.signInEndpoint).to.equal('https://new');
+          expect(changes.update[0].options.assertion_decryption_settings).to.deep.equal(stored);
+        }
+      });
+
+      it('should keep the live value when the local value is null', async () => {
+        for (const changes of await run(
+          { signInEndpoint: 'https://old', assertion_decryption_settings: stored },
+          { signInEndpoint: 'https://new', assertion_decryption_settings: null }
+        )) {
+          expect(changes.update[0].options.assertion_decryption_settings).to.deep.equal(stored);
+        }
+      });
+
+      it('should not override a value defined locally', async () => {
+        const local = { algorithm_profile: 'v2026-1' };
+        for (const changes of await run(
+          { signInEndpoint: 'https://old', assertion_decryption_settings: stored },
+          { signInEndpoint: 'https://new', assertion_decryption_settings: local }
+        )) {
+          expect(changes.update[0].options.assertion_decryption_settings).to.deep.equal(local);
+        }
+      });
+
+      it('should not add the field when the live connection has none', async () => {
+        for (const changes of await run(
+          { signInEndpoint: 'https://old' },
+          { signInEndpoint: 'https://new' }
+        )) {
+          expect(changes.update[0].options).to.not.have.property('assertion_decryption_settings');
+        }
+      });
+
+      it('should not copy the value from a stored connection with a different strategy', async () => {
+        for (const changes of await run(
+          { signInEndpoint: 'https://old', assertion_decryption_settings: stored },
+          { signInEndpoint: 'https://new' },
+          { existingStrategy: 'pingfederate' }
+        )) {
+          expect(changes.update[0].options).to.not.have.property('assertion_decryption_settings');
+        }
+      });
+
+      it('should ignore connections without options or without a matching stored connection', () => {
+        const existing = [{ name: 'a', options: { assertion_decryption_settings: stored } }];
+        expect(
+          connections.preserveAssertionDecryptionSettings({ name: 'a' }, existing)
+        ).to.deep.equal({});
+        expect(
+          connections.preserveAssertionDecryptionSettings({ name: 'b', options: {} }, existing)
+        ).to.deep.equal({});
+        expect(
+          connections.preserveAssertionDecryptionSettings({ name: 'a', options: {} }, null)
+        ).to.deep.equal({});
+      });
+
+      it('should send the live value in the update payload', async () => {
+        const auth0 = {
+          connections: {
+            create: () => Promise.resolve({ data: {} }),
+            update: () => Promise.resolve({}),
+            delete: () => Promise.resolve({ data: [] }),
+            list: (params) =>
+              mockPagedData(params, 'connections', [
+                {
+                  id: 'con_saml',
+                  name: 'saml-conn',
+                  strategy: 'samlp',
+                  options: { signInEndpoint: 'https://old', assertion_decryption_settings: stored },
+                },
+              ]),
+            _getRestClient: () => ({}),
+          },
+          clients: { list: (params) => mockPagedData(params, 'clients', []) },
+          pool: sequentialPool,
+        };
+        const handler = new connections.default({ client: pageClient(auth0), config });
+        handler.scimHandler = scimHandlerMock;
+
+        await handler.processChanges({
+          connections: [
+            { name: 'saml-conn', strategy: 'samlp', options: { signInEndpoint: 'https://new' } },
+          ],
+        });
+
+        const [, payload] = scimHandlerMock.updateOverride.lastCall.args;
+        expect(payload.options.assertion_decryption_settings).to.deep.equal(stored);
       });
     });
 
