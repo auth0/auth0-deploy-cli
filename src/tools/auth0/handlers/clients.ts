@@ -7,7 +7,7 @@ import { calculateChanges } from '../../calculateChanges';
 import { getConnectionProfile } from './connectionProfiles';
 import { getUserAttributeProfiles } from './userAttributeProfiles';
 import log from '../../../logger';
-import { shouldExcludeThirdPartyClients, writeSkippingUnavailableField } from '../../utils';
+import { shouldExcludeThirdPartyClients, writeSkippingUnavailableFields } from '../../utils';
 
 const multiResourceRefreshTokenPoliciesSchema = {
   type: ['array', 'null'],
@@ -633,9 +633,7 @@ const writeSkippingUnavailableClientFields = <P extends object, T>(
   label: string,
   write: (payload: P) => Promise<T>
 ): Promise<T> =>
-  writeSkippingUnavailableField(payload, 'oidc_support', label, (withOidc) =>
-    writeSkippingUnavailableField(withOidc, 'google_account_linking', label, write)
-  );
+  writeSkippingUnavailableFields(payload, ['oidc_support', 'google_account_linking'], label, write);
 
 // Dynamic CIMD clients register themselves during the authorization flow; they are not
 // managed by the Deploy CLI.

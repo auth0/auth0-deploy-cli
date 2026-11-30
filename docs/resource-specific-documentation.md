@@ -553,6 +553,8 @@ The Management API only accepts `allow_streamlined_linking: true` on confidentia
 
 Set `google_account_linking: null` to clear the configuration on an existing client. When creating a client, `null` is ignored. A client with no `google_account_linking` in the config keeps whatever the tenant has.
 
+For [CIMD clients](#clients-client-id-metadata-document), `google_account_linking` is applied when the client is updated. The first deploy only registers the client, so deploy again to apply it.
+
 On a tenant without the feature, `--dry-run` still lists a client that sets `google_account_linking` as an update, because the field is only skipped when the import writes it.
 
 **YAML Example**

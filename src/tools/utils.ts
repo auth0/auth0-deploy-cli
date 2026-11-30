@@ -557,27 +557,40 @@ export function printCLIMessage(message: string): void {
 export const isFeatureNotEnabledError = (err): boolean =>
   err?.statusCode === 403 && err?.body?.errorCode === 'feature_not_enabled';
 
-// Retries a write without the field when the tenant doesn't have it enabled, so the rest of the resource still applies
-export async function writeSkippingUnavailableField<P extends object, T>(
+// Retries a write without each field the tenant doesn't have enabled, whichever order the API reports them in,
+// so the rest of the resource still applies
+export async function writeSkippingUnavailableFields<P extends object, T>(
+  payload: P,
+  fieldPaths: string[],
+  label: string,
+  write: (payload: P) => Promise<T>
+): Promise<T> {
+  let current = payload;
+  for (;;) {
+    try {
+      return await write(current);
+    } catch (err) {
+      const message = isFeatureNotEnabledError(err) ? err.body.message || '' : '';
+      const fieldPath = fieldPaths.find(
+        (path) => _.has(current, path) && message.includes(path.split('.').pop() as string)
+      );
+      if (!fieldPath) throw err;
+
+      const fieldName = fieldPath.split('.').pop();
+      log.warn(
+        `${fieldName} is not available for this tenant, so it was skipped for ${label}. The rest of the configuration was applied.`
+      );
+      current = _.omit(current, fieldPath) as P;
+    }
+  }
+}
+
+export const writeSkippingUnavailableField = <P extends object, T>(
   payload: P,
   fieldPath: string,
   label: string,
   write: (payload: P) => Promise<T>
-): Promise<T> {
-  try {
-    return await write(payload);
-  } catch (err) {
-    const fieldName = fieldPath.split('.').pop() as string;
-    const notEnabled =
-      isFeatureNotEnabledError(err) && (err.body.message || '').includes(fieldName);
-    if (!notEnabled || !_.has(payload, fieldPath)) throw err;
-
-    log.warn(
-      `${fieldName} is not available for this tenant, so it was skipped for ${label}. The rest of the configuration was applied.`
-    );
-    return write(_.omit(payload, fieldPath) as P);
-  }
-}
+): Promise<T> => writeSkippingUnavailableFields(payload, [fieldPath], label, write);
 
 export const writeSkippingUnavailableOidcSupport = <P extends object, T>(
   payload: P,

@@ -3134,6 +3134,35 @@ describe('#clients handler', () => {
       expect(warnings.filter((w) => w.includes('google_account_linking'))).to.have.length(1);
     });
 
+    it('should skip each field once when google_account_linking is rejected before oidc_support', async () => {
+      const payloads = [];
+      const auth0 = mockAuth0({
+        create: (data) => {
+          payloads.push(data);
+          if (data.google_account_linking) return Promise.reject(galNotEnabled());
+          if (data.oidc_support) return Promise.reject(notEnabledError());
+          return Promise.resolve({ data });
+        },
+      });
+
+      const warnings = await withCapturedWarnings(() =>
+        runProcessChanges(auth0, {
+          clients: [
+            {
+              name: 'c',
+              oidc_support: { is_allowed: false },
+              google_account_linking: { allow_streamlined_linking: true },
+            },
+          ],
+        })
+      );
+
+      expect(payloads).to.have.length(3);
+      expect(payloads[payloads.length - 1]).to.deep.equal({ name: 'c' });
+      expect(warnings.filter((w) => w.includes('oidc_support'))).to.have.length(1);
+      expect(warnings.filter((w) => w.includes('google_account_linking'))).to.have.length(1);
+    });
+
     it('should keep google_account_linking when only oidc_support is unavailable', async () => {
       const payloads = [];
       const auth0 = mockAuth0({
@@ -3226,6 +3255,30 @@ describe('#clients handler', () => {
               description: 'updated description',
               google_account_linking: { allow_streamlined_linking: true },
             },
+          },
+        ]);
+      });
+
+      it('should send a null google_account_linking when updating a CIMD client to clear it', async () => {
+        const updates = [];
+        const auth0 = mockAuth0(
+          {
+            update: (clientId, data) => {
+              updates.push({ clientId, data });
+              return Promise.resolve({ data });
+            },
+          },
+          existingCimd
+        );
+
+        await runProcessChanges(auth0, {
+          clients: [{ ...localCimd, google_account_linking: null }],
+        });
+
+        expect(updates).to.deep.equal([
+          {
+            clientId: 'client1',
+            data: { description: 'updated description', google_account_linking: null },
           },
         ]);
       });
