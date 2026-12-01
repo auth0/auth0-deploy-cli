@@ -48,6 +48,10 @@ deploy({
 
 To show the preview and then apply without prompting when using the Node module, set `AUTH0_DRY_RUN_APPLY: true` alongside `AUTH0_DRY_RUN: true`.
 
+To write the detailed changes to stdout set `AUTH0_DRY_RUN_DIFF_STDOUT: true`.
+
+To write the detailed changes to the file `dry-run-diff-log.json` set `AUTH0_DRY_RUN_DIFF_FILE: true`.
+
 ### Environment Variable
 
 You can also enable dry run mode using an environment variable:
@@ -55,6 +59,18 @@ You can also enable dry run mode using an environment variable:
 ```bash
 export AUTH0_DRY_RUN=true
 a0deploy import -c config.json -i ./tenant.yaml
+```
+
+Enable writing of change details to stdout:
+
+```
+export AUTH0_DRY_RUN_DIFF_STDOUT=true
+```
+
+Enable writing of change details to file:
+
+```
+export AUTH0_DRY_RUN_DIFF_FILE=true
 ```
 
 ## CI/CD Usage
@@ -74,6 +90,30 @@ GitHub Actions:
 ```yaml
 - name: Preview Auth0 changes
   run: a0deploy import -c config.json -i tenant.yaml --dry-run
+```
+
+### Preview Details
+
+> **Warning:** Secret values can appear in diffs printed to stdout or saved to a file. Exclude sensitive fields with [`AUTH0_IGNORE_DRY_RUN_FIELDS`](./configuring-the-deploy-cli.md#auth0_ignore_dry_run_fields) before sharing CI logs or artifacts.
+
+Use either option or both together with `--dry-run`:
+
+Show the preview table and print detailed changes alongside the preview:
+
+```bash
+a0deploy import -c config.json -i tenant.yaml --dry-run --dry-run-diff-stdout
+```
+
+Show the preview table and save detailed changes to dry-run-diff-log.json
+
+```bash
+a0deploy import -c config.json -i tenant.yaml --dry-run --dry-run-diff-file
+```
+
+Or combine both:
+
+```bash
+a0deploy import -c config.json -i tenant.yaml --dry-run --dry-run-diff-file --dry-run-diff-stdout
 ```
 
 ### Deployment with Visibility

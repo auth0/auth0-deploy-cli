@@ -93,6 +93,8 @@ export type Config = {
   AUTH0_DRY_RUN?: boolean | 'preview';
   AUTH0_DRY_RUN_INTERACTIVE?: boolean;
   AUTH0_DRY_RUN_APPLY?: boolean;
+  AUTH0_DRY_RUN_DIFF_FILE?: boolean;
+  AUTH0_DRY_RUN_DIFF_STDOUT?: boolean;
   AUTH0_IGNORE_DRY_RUN_FIELDS?: {
     [handlerType: string]: string[];
   };

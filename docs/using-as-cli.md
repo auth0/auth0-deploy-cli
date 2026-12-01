@@ -69,6 +69,8 @@ a0deploy export -c=config.json --format=directory --output_folder=local --export
 
 Applying configurations from local machine to Auth0 tenant.
 
+For previewing changes and exporting the diff in CI, see [Using Dry Run](./using-dry-run.md#cicd-usage).
+
 > **Note**
 > Marketplace Actions cannot be installed by the Deploy CLI. If your configuration references marketplace Actions, install them manually in the target tenant before running `import`.
 

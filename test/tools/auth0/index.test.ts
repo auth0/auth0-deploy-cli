@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import * as sinon from 'sinon';
+import fs from 'node:fs/promises';
 import Auth0 from '../../../src/tools/auth0';
 import * as calculateDryRunChanges from '../../../src/tools/calculateDryRunChanges';
 import * as utils from '../../../src/tools/utils';
@@ -91,9 +92,12 @@ describe('#Auth0 class', () => {
         .callsFake(async (assets) => assets);
 
       const printedMessages: string[] = [];
-      sandbox.stub(utils, 'printCLIMessage').callsFake((message: string) => {
-        printedMessages.push(message);
-      });
+      sandbox
+        .stub(utils, 'printCLIMessage')
+        .callsFake((message: string, callback?: (error?: Error | null) => void) => {
+          printedMessages.push(message);
+          callback?.();
+        });
 
       const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, (key) => {
         const config = {
@@ -140,9 +144,12 @@ describe('#Auth0 class', () => {
         .callsFake(async (assets) => assets);
 
       const printedMessages: string[] = [];
-      sandbox.stub(utils, 'printCLIMessage').callsFake((message: string) => {
-        printedMessages.push(message);
-      });
+      sandbox
+        .stub(utils, 'printCLIMessage')
+        .callsFake((message: string, callback?: (error?: Error | null) => void) => {
+          printedMessages.push(message);
+          callback?.();
+        });
 
       const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, (key) => {
         const config = {
@@ -178,9 +185,12 @@ describe('#Auth0 class', () => {
         .callsFake(async (assets) => assets);
 
       const printedMessages: string[] = [];
-      sandbox.stub(utils, 'printCLIMessage').callsFake((message: string) => {
-        printedMessages.push(message);
-      });
+      sandbox
+        .stub(utils, 'printCLIMessage')
+        .callsFake((message: string, callback?: (error?: Error | null) => void) => {
+          printedMessages.push(message);
+          callback?.();
+        });
 
       const warnStub = sandbox.stub(log, 'warn');
 
@@ -219,9 +229,12 @@ describe('#Auth0 class', () => {
         .callsFake(async (assets) => assets);
 
       const printedMessages: string[] = [];
-      sandbox.stub(utils, 'printCLIMessage').callsFake((message: string) => {
-        printedMessages.push(message);
-      });
+      sandbox
+        .stub(utils, 'printCLIMessage')
+        .callsFake((message: string, callback?: (error?: Error | null) => void) => {
+          printedMessages.push(message);
+          callback?.();
+        });
 
       const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, (key) => {
         const config = {
@@ -263,9 +276,12 @@ describe('#Auth0 class', () => {
         .callsFake(async (assets) => assets);
 
       const printedMessages: string[] = [];
-      sandbox.stub(utils, 'printCLIMessage').callsFake((message: string) => {
-        printedMessages.push(message);
-      });
+      sandbox
+        .stub(utils, 'printCLIMessage')
+        .callsFake((message: string, callback?: (error?: Error | null) => void) => {
+          printedMessages.push(message);
+          callback?.();
+        });
 
       const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, (key) => {
         const config = {
@@ -342,9 +358,12 @@ describe('#Auth0 class', () => {
         .callsFake(async (assets) => assets);
 
       const printedMessages: string[] = [];
-      sandbox.stub(utils, 'printCLIMessage').callsFake((message: string) => {
-        printedMessages.push(message);
-      });
+      sandbox
+        .stub(utils, 'printCLIMessage')
+        .callsFake((message: string, callback?: (error?: Error | null) => void) => {
+          printedMessages.push(message);
+          callback?.();
+        });
 
       const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, (key) => {
         const config = {
@@ -362,6 +381,46 @@ describe('#Auth0 class', () => {
       );
 
       expect(output).to.include('./tenant-config-directory/');
+    });
+
+    it('should write the diff file without printing detailed changes', async () => {
+      process.env.AUTH0_DEBUG = 'true';
+      sandbox
+        .stub(calculateDryRunChanges, 'dryRunFormatAssets')
+        .callsFake(async (assets) => assets);
+      const writeFile = sandbox.stub(fs, 'writeFile').resolves();
+      const output = sandbox
+        .stub(utils, 'printCLIMessage')
+        .callsFake((_, callback) => callback?.());
+
+      const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, () => undefined);
+      auth0.handlers = [] as any;
+
+      await auth0.dryRun({ diffFile: true });
+
+      sinon.assert.calledOnce(writeFile);
+      expect(output.firstCall.args[0]).to.include('Exported on ./dry-run-diff-log.json');
+      expect(output.firstCall.args[0]).not.to.include('Detailed change information:');
+    });
+
+    it('should print detailed changes without writing the diff file', async () => {
+      process.env.AUTH0_DEBUG = 'true';
+      sandbox
+        .stub(calculateDryRunChanges, 'dryRunFormatAssets')
+        .callsFake(async (assets) => assets);
+      const writeFile = sandbox.stub(fs, 'writeFile').resolves();
+      const output = sandbox
+        .stub(utils, 'printCLIMessage')
+        .callsFake((_, callback) => callback?.());
+
+      const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, () => undefined);
+      auth0.handlers = [] as any;
+
+      await auth0.dryRun({ diffStdout: true });
+
+      sinon.assert.notCalled(writeFile);
+      expect(output.firstCall.args[0]).to.include('Detailed change information:');
+      expect(output.firstCall.args[0]).not.to.include('Exported on ./dry-run-diff-log.json');
     });
   });
 

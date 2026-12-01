@@ -17,6 +17,8 @@ export type DryRunMode = 'preview';
 type ImportSpecificParams = {
   input_file: string;
   dry_run?: boolean | '' | DryRunMode;
+  dry_run_diff_file?: boolean;
+  dry_run_diff_stdout?: boolean;
   interactive?: boolean;
   apply?: boolean;
 };
@@ -85,6 +87,16 @@ function getParams(): CliParams {
         describe:
           'Dry-run mode. Show plan without applying changes. Use --interactive for the menu or --apply to show the plan and apply without prompting.',
         type: 'string',
+      },
+      dry_run_diff_file: {
+        alias: 'dry-run-diff-file',
+        describe: 'Write dry-run-diff-log.json in the working directory without prompting.',
+        type: 'boolean',
+      },
+      dry_run_diff_stdout: {
+        alias: 'dry-run-diff-stdout',
+        describe: 'Print the dry-run diff JSON alongside the preview on stdout.',
+        type: 'boolean',
       },
       interactive: {
         describe:

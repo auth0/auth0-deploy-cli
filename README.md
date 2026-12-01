@@ -24,6 +24,7 @@ The Auth0 Deploy CLI is a tool that helps you manage your Auth0 tenant configura
 
 - [Using as a CLI](docs/using-as-cli.md)
 - [Using as a Node Module](docs/using-as-node-module.md)
+- [Using Dry Run](docs/using-dry-run.md)
 - [Authenticating with Tenant](docs/authenticating-with-tenant.md)
 - [Configuring the Deploy CLI](docs/configuring-the-deploy-cli.md)
 - [Keyword Replacement](docs/keyword-replacement.md)
