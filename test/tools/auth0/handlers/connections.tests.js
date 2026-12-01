@@ -1381,6 +1381,40 @@ describe('#connections handler', () => {
         ).to.deep.equal({ options: { assertion_decryption_settings: stored } });
       });
 
+      it('should match a renamed connection by id', () => {
+        const existing = [
+          {
+            id: 'con_1',
+            name: 'old-name',
+            strategy: 'samlp',
+            options: { assertion_decryption_settings: stored },
+          },
+        ];
+        expect(
+          connections.preserveAssertionDecryptionSettings(
+            { id: 'con_1', name: 'new-name', strategy: 'samlp', options: {} },
+            existing
+          )
+        ).to.deep.equal({ options: { assertion_decryption_settings: stored } });
+      });
+
+      it('should fall back to name and strategy when the id is not found', () => {
+        const existing = [
+          {
+            id: 'con_1',
+            name: 'a',
+            strategy: 'samlp',
+            options: { assertion_decryption_settings: stored },
+          },
+        ];
+        expect(
+          connections.preserveAssertionDecryptionSettings(
+            { id: 'con_other', name: 'a', strategy: 'samlp', options: {} },
+            existing
+          )
+        ).to.deep.equal({ options: { assertion_decryption_settings: stored } });
+      });
+
       it('should preserve the setting for pingfederate connections', () => {
         const existing = [
           {

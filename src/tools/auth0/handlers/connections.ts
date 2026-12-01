@@ -276,7 +276,7 @@ export const restoreUnresolvedOptions = (
 };
 
 // options is replaced whole on update, so a local config without assertion_decryption_settings would wipe the live value.
-// An explicit null (an empty YAML key) also keeps the live value.
+// An explicit null (an empty YAML key) also keeps the live value. Matched by id first so a renamed connection is found.
 // exported only for unit testing purposes
 export const preserveAssertionDecryptionSettings = (
   connection: Asset,
@@ -284,9 +284,12 @@ export const preserveAssertionDecryptionSettings = (
 ): Pick<Asset, 'options'> | {} => {
   if (!connection.options || connection.options.assertion_decryption_settings != null) return {};
 
-  const stored = existingConnections?.find(
-    (c) => c.name === connection.name && c.strategy === connection.strategy
-  )?.options?.assertion_decryption_settings;
+  const existing =
+    (connection.id && existingConnections?.find((c) => c.id === connection.id)) ||
+    existingConnections?.find(
+      (c) => c.name === connection.name && c.strategy === connection.strategy
+    );
+  const stored = existing?.options?.assertion_decryption_settings;
   if (stored == null) return {};
 
   return { options: { ...connection.options, assertion_decryption_settings: cloneDeep(stored) } };
