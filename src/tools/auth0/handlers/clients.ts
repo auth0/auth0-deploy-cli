@@ -1090,6 +1090,7 @@ export default class ClientHandler extends DefaultAPIHandler {
       'jwt_configuration',
       'refresh_token',
       'oidc_support',
+      'redirection_policy',
     ]) as Management.UpdateClientRequestContent;
   }
 
