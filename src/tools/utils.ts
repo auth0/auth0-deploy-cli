@@ -585,16 +585,9 @@ export async function writeSkippingUnavailableFields<P extends object, T>(
   }
 }
 
-export const writeSkippingUnavailableField = <P extends object, T>(
-  payload: P,
-  fieldPath: string,
-  label: string,
-  write: (payload: P) => Promise<T>
-): Promise<T> => writeSkippingUnavailableFields(payload, [fieldPath], label, write);
-
 export const writeSkippingUnavailableOidcSupport = <P extends object, T>(
   payload: P,
   oidcSupportPath: string,
   label: string,
   write: (payload: P) => Promise<T>
-): Promise<T> => writeSkippingUnavailableField(payload, oidcSupportPath, label, write);
+): Promise<T> => writeSkippingUnavailableFields(payload, [oidcSupportPath], label, write);
