@@ -138,6 +138,7 @@ export const exportDiffLog = async (fileName: string, resourceTypeName?: string)
     await fs.writeFile(`./${fileName}`, JSON.stringify(diffLogData, null, 2));
   } catch (error) {
     log.error(`Failed to export diff log: ${String(error)}`);
+    throw error;
   }
 };
 

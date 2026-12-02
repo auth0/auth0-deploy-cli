@@ -813,11 +813,10 @@ describe('#exportDiffLog', () => {
     expect(writeStub.calledOnce).to.be.true;
   });
 
-  it('should handle write errors gracefully', async () => {
+  it('should throw for write errors', async () => {
     sandbox.stub(fs, 'writeFile').rejects(new Error('EACCES'));
 
-    // Should not throw
-    await exportDiffLog('test-output.json');
+    await expect(exportDiffLog('test-output.json')).to.be.rejectedWith('EACCES');
   });
 });
 

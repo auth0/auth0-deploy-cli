@@ -403,6 +403,10 @@ export default class Auth0 {
 }
 
 async function exportDiffLogHelper(): Promise<string> {
-  await exportDiffLog(dryRunDiffFileName);
-  return `\n${chalk.cyan(`Exported on ./${dryRunDiffFileName}`)}\n`;
+  try {
+    await exportDiffLog(dryRunDiffFileName);
+    return `\n${chalk.cyan(`Exported on ./${dryRunDiffFileName}`)}\n`;
+  } catch (error) {
+    return `\n${chalk.red(`Failed to export diff to ./${dryRunDiffFileName}: ${String(error)}`)}\n`;
+  }
 }

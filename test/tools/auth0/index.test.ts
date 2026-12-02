@@ -403,6 +403,27 @@ describe('#Auth0 class', () => {
       expect(output.firstCall.args[0]).not.to.include('Detailed change information:');
     });
 
+    it('should report when the diff file cannot be written', async () => {
+      process.env.AUTH0_DEBUG = 'true';
+      sandbox
+        .stub(calculateDryRunChanges, 'dryRunFormatAssets')
+        .callsFake(async (assets) => assets);
+      sandbox.stub(fs, 'writeFile').rejects(new Error('EACCES'));
+      const output = sandbox
+        .stub(utils, 'printCLIMessage')
+        .callsFake((_, callback) => callback?.());
+
+      const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, () => undefined);
+      auth0.handlers = [] as any;
+
+      await auth0.dryRun({ diffFile: true });
+      expect(output.firstCall.args[0]).to.include(
+        'Failed to export diff to ./dry-run-diff-log.json: Error: EACCES'
+      );
+      expect(output.firstCall.args[0]).not.to.include('Exported on ./dry-run-diff-log.json');
+      expect(output.firstCall.args[0]).to.include('Dry Run completed successfully.');
+    });
+
     it('should print detailed changes without writing the diff file', async () => {
       process.env.AUTH0_DEBUG = 'true';
       sandbox
