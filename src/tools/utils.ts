@@ -557,22 +557,37 @@ export function printCLIMessage(message: string): void {
 export const isFeatureNotEnabledError = (err): boolean =>
   err?.statusCode === 403 && err?.body?.errorCode === 'feature_not_enabled';
 
-// Retries a write without oidc_support when the tenant doesn't have it enabled, so the rest of the resource still applies
-export async function writeSkippingUnavailableOidcSupport<P extends object, T>(
+// Retries a write without each field the tenant doesn't have enabled, whichever order the API reports them in,
+// so the rest of the resource still applies
+export async function writeSkippingUnavailableFields<P extends object, T>(
+  payload: P,
+  fieldPaths: string[],
+  label: string,
+  write: (payload: P) => Promise<T>
+): Promise<T> {
+  let current = payload;
+  for (;;) {
+    try {
+      return await write(current);
+    } catch (err) {
+      const message = isFeatureNotEnabledError(err) ? err.body.message || '' : '';
+      const fieldPath = fieldPaths.find(
+        (path) => _.has(current, path) && message.includes(path.split('.').pop() as string)
+      );
+      if (!fieldPath) throw err;
+
+      const fieldName = fieldPath.split('.').pop();
+      log.warn(
+        `${fieldName} is not available for this tenant, so it was skipped for ${label}. The rest of the configuration was applied.`
+      );
+      current = _.omit(current, fieldPath) as P;
+    }
+  }
+}
+
+export const writeSkippingUnavailableOidcSupport = <P extends object, T>(
   payload: P,
   oidcSupportPath: string,
   label: string,
   write: (payload: P) => Promise<T>
-): Promise<T> {
-  try {
-    return await write(payload);
-  } catch (err) {
-    const notEnabled = isFeatureNotEnabledError(err) && /oidc_support/.test(err.body.message || '');
-    if (!notEnabled || !_.has(payload, oidcSupportPath)) throw err;
-
-    log.warn(
-      `oidc_support is not available for this tenant, so it was skipped for ${label}. The rest of the configuration was applied.`
-    );
-    return write(_.omit(payload, oidcSupportPath) as P);
-  }
-}
+): Promise<T> => writeSkippingUnavailableFields(payload, [oidcSupportPath], label, write);

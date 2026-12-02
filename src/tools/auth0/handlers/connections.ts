@@ -26,6 +26,15 @@ const connectionOptionsSchema = {
     api_enable_groups: {
       type: 'boolean',
     },
+    assertion_decryption_settings: {
+      type: 'object',
+      nullable: true,
+      properties: {
+        algorithm_profile: { type: 'string' },
+        algorithm_exceptions: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['algorithm_profile'],
+    },
     dpop_signing_alg: {
       type: 'string',
       enum: ['ES256', 'ES384', 'ES512', 'Ed25519'],
@@ -229,6 +238,13 @@ export const addExcludedConnectionPropertiesToChanges = ({
   };
 };
 
+// Matched by id first so a renamed connection (config exported with ids) is still found, then by name and strategy.
+const findStoredConnection = (connection: Asset, existingConnections: Asset[] | null) =>
+  (connection.id && existingConnections?.find((c) => c.id === connection.id)) ||
+  existingConnections?.find(
+    (c) => c.name === connection.name && c.strategy === connection.strategy
+  );
+
 // Unresolved options placeholders are stripped before the update, and options is replaced whole, so the stored
 // value would be wiped. Reuse the stored value instead.
 // exported only for unit testing purposes
@@ -240,9 +256,7 @@ export const restoreUnresolvedOptions = (
   const unresolved = collectUnresolvedPlaceholders(connection.options ?? null);
   if (unresolved.length === 0) return {};
 
-  const storedOptions = existingConnections?.find(
-    (c) => c.name === connection.name && c.strategy === connection.strategy
-  )?.options;
+  const storedOptions = findStoredConnection(connection, existingConnections)?.options;
   if (!storedOptions) return {};
 
   const restorable = unresolved.filter(({ path }) => dotProp.get(storedOptions, path) != null);
@@ -264,6 +278,22 @@ export const restoreUnresolvedOptions = (
   });
 
   return { options };
+};
+
+// options is replaced whole on update, so a local config without assertion_decryption_settings would wipe the live value.
+// An explicit null (an empty YAML key) also keeps the live value.
+// exported only for unit testing purposes
+export const preserveAssertionDecryptionSettings = (
+  connection: Asset,
+  existingConnections: Asset[] | null
+): Pick<Asset, 'options'> | {} => {
+  if (!connection.options || connection.options.assertion_decryption_settings != null) return {};
+
+  const stored = findStoredConnection(connection, existingConnections)?.options
+    ?.assertion_decryption_settings;
+  if (stored == null) return {};
+
+  return { options: { ...connection.options, assertion_decryption_settings: cloneDeep(stored) } };
 };
 
 /**
@@ -959,9 +989,14 @@ export default class ConnectionsHandler extends DefaultAPIHandler {
         ...this.getFormattedOptions(connection, managedClients),
       };
 
-      return {
+      const restored = {
         ...withOptions,
         ...restoreUnresolvedOptions(withOptions, existingConnections, this.warnedRestoredOptions),
+      };
+
+      return {
+        ...restored,
+        ...preserveAssertionDecryptionSettings(restored, existingConnections),
         ...(enabledClients !== undefined && { enabled_clients: enabledClients }),
       };
     });
