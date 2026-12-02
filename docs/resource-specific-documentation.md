@@ -1952,7 +1952,7 @@ clients:
         - client_id: 'client_id_of_mobile_app'
 ```
 
-**Note**: `okta_oin_listing_url` must be an `https` URL on an `okta.com` domain with no query string or fragment. If it is omitted from `express_configuration`, any existing value is cleared on deploy.
+**Note**: `okta_oin_listing_url` must be an `https` URL on an `okta.com` domain with no query string or fragment. If it is omitted from `express_configuration`, any existing value is cleared on deploy. The property is only accepted when the feature is enabled on the tenant; otherwise the Management API rejects the whole client create or update, not just this field.
 
 For more details, see the [Management API documentation](https://auth0.com/docs/api/management/v2/self-service-profiles/get-self-service-profiles).
 
