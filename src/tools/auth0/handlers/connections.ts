@@ -238,6 +238,13 @@ export const addExcludedConnectionPropertiesToChanges = ({
   };
 };
 
+// Matched by id first so a renamed connection (config exported with ids) is still found, then by name and strategy.
+const findStoredConnection = (connection: Asset, existingConnections: Asset[] | null) =>
+  (connection.id && existingConnections?.find((c) => c.id === connection.id)) ||
+  existingConnections?.find(
+    (c) => c.name === connection.name && c.strategy === connection.strategy
+  );
+
 // Unresolved options placeholders are stripped before the update, and options is replaced whole, so the stored
 // value would be wiped. Reuse the stored value instead.
 // exported only for unit testing purposes
@@ -249,9 +256,7 @@ export const restoreUnresolvedOptions = (
   const unresolved = collectUnresolvedPlaceholders(connection.options ?? null);
   if (unresolved.length === 0) return {};
 
-  const storedOptions = existingConnections?.find(
-    (c) => c.name === connection.name && c.strategy === connection.strategy
-  )?.options;
+  const storedOptions = findStoredConnection(connection, existingConnections)?.options;
   if (!storedOptions) return {};
 
   const restorable = unresolved.filter(({ path }) => dotProp.get(storedOptions, path) != null);
@@ -276,7 +281,7 @@ export const restoreUnresolvedOptions = (
 };
 
 // options is replaced whole on update, so a local config without assertion_decryption_settings would wipe the live value.
-// An explicit null (an empty YAML key) also keeps the live value. Matched by id first so a renamed connection is found.
+// An explicit null (an empty YAML key) also keeps the live value.
 // exported only for unit testing purposes
 export const preserveAssertionDecryptionSettings = (
   connection: Asset,
@@ -284,12 +289,8 @@ export const preserveAssertionDecryptionSettings = (
 ): Pick<Asset, 'options'> | {} => {
   if (!connection.options || connection.options.assertion_decryption_settings != null) return {};
 
-  const existing =
-    (connection.id && existingConnections?.find((c) => c.id === connection.id)) ||
-    existingConnections?.find(
-      (c) => c.name === connection.name && c.strategy === connection.strategy
-    );
-  const stored = existing?.options?.assertion_decryption_settings;
+  const stored = findStoredConnection(connection, existingConnections)?.options
+    ?.assertion_decryption_settings;
   if (stored == null) return {};
 
   return { options: { ...connection.options, assertion_decryption_settings: cloneDeep(stored) } };

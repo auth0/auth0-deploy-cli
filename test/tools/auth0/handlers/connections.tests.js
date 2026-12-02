@@ -1278,6 +1278,37 @@ describe('#connections handler', () => {
           )
         ).to.deep.equal({});
       });
+
+      it('should match a renamed connection by id, and fall back to name and strategy', () => {
+        const warn = sinon.stub(log, 'warn');
+        try {
+          const existing = [
+            {
+              id: 'con_1',
+              name: 'old-name',
+              strategy: 'samlp',
+              options: { client_secret: 'stored-secret' },
+            },
+          ];
+          const local = { name: 'new-name', strategy: 'samlp', options: { client_secret: MASK } };
+
+          expect(
+            connections.restoreUnresolvedOptions({ ...local, id: 'con_1' }, existing, new Set())
+          ).to.deep.equal({ options: { client_secret: 'stored-secret' } });
+          expect(
+            connections.restoreUnresolvedOptions({ ...local, id: 'con_other' }, existing, new Set())
+          ).to.deep.equal({});
+          expect(
+            connections.restoreUnresolvedOptions(
+              { ...local, id: 'con_other', name: 'old-name' },
+              existing,
+              new Set()
+            )
+          ).to.deep.equal({ options: { client_secret: 'stored-secret' } });
+        } finally {
+          warn.restore();
+        }
+      });
     });
 
     describe('assertion_decryption_settings preservation', () => {
