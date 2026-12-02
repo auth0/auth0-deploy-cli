@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Support `google_account_linking` on `clients`. [#1545]
+- Support `okta_oin_listing_url` in `express_configuration` on `clients`. [#1547]
+
+### Fixed
+
+- Apply `redirection_policy` when updating CIMD `clients`. [#1548]
+- Preserve the live `assertion_decryption_settings` on `connections` when the local `options` omit it. [#1546]
+
 ## [9.4.0] - 2026-11-18
 
 ### Added
@@ -2100,6 +2110,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [#1538]: https://github.com/auth0/auth0-deploy-cli/issues/1538
 [#1539]: https://github.com/auth0/auth0-deploy-cli/issues/1539
 [#1541]: https://github.com/auth0/auth0-deploy-cli/issues/1541
+[#1545]: https://github.com/auth0/auth0-deploy-cli/issues/1545
+[#1546]: https://github.com/auth0/auth0-deploy-cli/issues/1546
+[#1547]: https://github.com/auth0/auth0-deploy-cli/issues/1547
+[#1548]: https://github.com/auth0/auth0-deploy-cli/issues/1548
 [Unreleased]: https://github.com/auth0/auth0-deploy-cli/compare/v9.4.0...HEAD
 [9.4.0]: https://github.com/auth0/auth0-deploy-cli/compare/v9.3.0...v9.4.0
 [9.3.0]: https://github.com/auth0/auth0-deploy-cli/compare/v9.2.0...v9.3.0
