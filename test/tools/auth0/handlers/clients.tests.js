@@ -94,6 +94,41 @@ describe('#clients handler', () => {
       expect(valid).to.equal(false);
     });
 
+    const expressConfiguration = {
+      initiate_login_uri_template: 'https://{organization_name}.example.com/login',
+      user_attribute_profile_id: 'My User Attribute Profile',
+      connection_profile_id: 'My Connection Profile',
+      enable_client: true,
+      enable_organization: true,
+      okta_oin_client_id: 'My OIN Client',
+      admin_login_domain: 'login.example.com',
+    };
+
+    it('should pass validation with express_configuration.okta_oin_listing_url', () => {
+      const valid = ajv.validate(clients.schema, [
+        {
+          name: 'someExpressClient',
+          express_configuration: {
+            ...expressConfiguration,
+            okta_oin_listing_url: 'https://www.okta.com/integrations/my-app/',
+          },
+        },
+      ]);
+      expect(valid).to.equal(true);
+      expect(ajv.errors).to.be.null;
+    });
+
+    it('should fail validation with non-string express_configuration.okta_oin_listing_url', () => {
+      const valid = ajv.validate(clients.schema, [
+        {
+          name: 'someExpressClient',
+          express_configuration: { ...expressConfiguration, okta_oin_listing_url: 123 },
+        },
+      ]);
+      expect(valid).to.equal(false);
+      expect(ajv.errors[0].dataPath).to.include('express_configuration.okta_oin_listing_url');
+    });
+
     it('should pass validation with my_organization_configuration.third_party_client_access', () => {
       const valid = ajv.validate(clients.schema, [
         {
@@ -977,6 +1012,7 @@ describe('#clients handler', () => {
           user_attribute_profile_id: 'My User Attribute Profile',
           connection_profile_id: 'My Connection Profile',
           okta_oin_client_id: 'My OIN Client',
+          okta_oin_listing_url: 'https://www.okta.com/integrations/my-app/',
         },
       };
 
@@ -990,6 +1026,7 @@ describe('#clients handler', () => {
               user_attribute_profile_id: 'uap_123',
               connection_profile_id: 'cp_123',
               okta_oin_client_id: 'client_123',
+              okta_oin_listing_url: 'https://www.okta.com/integrations/my-app/',
             });
             return Promise.resolve({ data });
           },
@@ -1452,6 +1489,73 @@ describe('#clients handler', () => {
           ],
         },
       ]);
+    });
+
+    it('should update express_configuration without okta_oin_listing_url when it is omitted', async () => {
+      let wasUpdateCalled = false;
+      const auth0 = {
+        clients: {
+          create: () => Promise.resolve({ data: [] }),
+          update: function (client_id, data) {
+            if (client_id !== 'client1') return Promise.resolve({ data });
+            wasUpdateCalled = true;
+            expect(data.express_configuration).to.deep.equal({
+              user_attribute_profile_id: 'uap_123',
+              connection_profile_id: 'cp_123',
+              okta_oin_client_id: 'client_123',
+            });
+            return Promise.resolve({ data });
+          },
+          delete: () => Promise.resolve({ data: [] }),
+          list: (params) =>
+            mockPagedData(params, 'clients', [
+              {
+                client_id: 'client1',
+                name: 'My Client',
+                express_configuration: {
+                  user_attribute_profile_id: 'uap_123',
+                  connection_profile_id: 'cp_123',
+                  okta_oin_client_id: 'client_123',
+                  okta_oin_listing_url: 'https://www.okta.com/integrations/my-app/',
+                },
+              },
+              { client_id: 'client_123', name: 'My OIN Client' },
+            ]),
+        },
+        connectionProfiles: {
+          list: (params) =>
+            mockPagedData(params, 'connectionProfiles', [
+              { id: 'cp_123', name: 'My Connection Profile' },
+            ]),
+        },
+        userAttributeProfiles: {
+          list: (params) =>
+            mockPagedData(params, 'userAttributeProfiles', [
+              { id: 'uap_123', name: 'My User Attribute Profile' },
+            ]),
+        },
+        pool,
+      };
+
+      const handler = new clients.default({ client: pageClient(auth0), config });
+      const stageFn = Object.getPrototypeOf(handler).processChanges;
+
+      await stageFn.apply(handler, [
+        {
+          clients: [
+            {
+              name: 'My Client',
+              express_configuration: {
+                user_attribute_profile_id: 'My User Attribute Profile',
+                connection_profile_id: 'My Connection Profile',
+                okta_oin_client_id: 'My OIN Client',
+              },
+            },
+            { name: 'My OIN Client' },
+          ],
+        },
+      ]);
+      expect(wasUpdateCalled).to.equal(true);
     });
 
     it('should delete client and create another one instead', async () => {

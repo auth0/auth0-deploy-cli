@@ -264,6 +264,7 @@ describe('#directory context clients', () => {
           user_attribute_profile_id: 'uap_123',
           connection_profile_id: 'cp_123',
           okta_oin_client_id: 'client_123',
+          okta_oin_listing_url: 'https://www.okta.com/integrations/my-app/',
         },
       },
     ];
@@ -289,6 +290,7 @@ describe('#directory context clients', () => {
         user_attribute_profile_id: 'My User Attribute Profile',
         connection_profile_id: 'My Connection Profile',
         okta_oin_client_id: 'My OIN Client',
+        okta_oin_listing_url: 'https://www.okta.com/integrations/my-app/',
       },
     });
   });

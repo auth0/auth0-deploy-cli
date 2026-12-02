@@ -496,6 +496,11 @@ export const schema = {
             type: 'string',
             description: 'The identifier of the published application in the OKTA OIN',
           },
+          okta_oin_listing_url: {
+            type: 'string',
+            description:
+              "URL of the application's listing in the Okta Integration Network (OIN) catalog, used to redirect customers into OIN Express Configuration. Must be an https URL on an okta.com domain with no query string or fragment",
+          },
         },
         required: [
           'initiate_login_uri_template',
