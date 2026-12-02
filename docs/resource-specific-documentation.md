@@ -541,6 +541,46 @@ clients:
 }
 ```
 
+## Clients (Google account linking)
+
+The Deploy CLI supports the `google_account_linking` property on clients, which enables the Google streamlined account linking flow for a client.
+
+> ⚠️ **NOTE:** This is an Early Access feature that must be enabled on the tenant. If it isn't enabled, the Deploy CLI skips `google_account_linking` for that client, logs a warning, and applies the rest of the client's configuration.
+
+- `google_account_linking.allow_streamlined_linking` (boolean): Enables the Google streamlined account linking flow for the client.
+
+The Management API only accepts `allow_streamlined_linking: true` on confidential clients (`token_endpoint_auth_method` other than `none`) that are OIDC-conformant, are first-party or strict third-party, and do not set `organization_usage` to `allow` or `require`. Setting it to `false` has no such restrictions. An empty object is rejected.
+
+Set `google_account_linking: null` to clear the configuration on an existing client. When creating a client, `null` is ignored. A client with no `google_account_linking` in the config keeps whatever the tenant has.
+
+For [CIMD clients](#clients-client-id-metadata-document), `google_account_linking` is applied when the client is updated. The first deploy only registers the client, so deploy again to apply it.
+
+On a tenant without the feature, `--dry-run` still lists a client that sets `google_account_linking` as an update, because the field is only skipped when the import writes it.
+
+**YAML Example**
+
+```yaml
+clients:
+  - name: My Application
+    oidc_conformant: true
+    token_endpoint_auth_method: client_secret_post
+    google_account_linking:
+      allow_streamlined_linking: true
+```
+
+**Directory Example**
+
+```json
+{
+  "name": "My Application",
+  "oidc_conformant": true,
+  "token_endpoint_auth_method": "client_secret_post",
+  "google_account_linking": {
+    "allow_streamlined_linking": true
+  }
+}
+```
+
 ## Databases
 
 When managing database connections, the values of `options.customScripts` point to specific javascript files relative to

@@ -523,4 +523,57 @@ describe('#YAML context clients', () => {
       allowed_scopes: ['profile'],
     });
   });
+
+  it('should process google_account_linking, including keyword replacement and null', async () => {
+    const dir = path.join(testDataDir, 'yaml', 'clientsGoogleAccountLinking');
+    cleanThenMkdir(dir);
+
+    const yaml = `
+    clients:
+      -
+        name: "linkedClient"
+        google_account_linking:
+          allow_streamlined_linking: "@@linking@@"
+      -
+        name: "offClient"
+        google_account_linking:
+          allow_streamlined_linking: false
+      -
+        name: "clearedClient"
+        google_account_linking:
+    `;
+
+    const yamlFile = path.join(dir, 'clients.yaml');
+    fs.writeFileSync(yamlFile, yaml);
+
+    const context = new Context(
+      { AUTH0_INPUT_FILE: yamlFile, AUTH0_KEYWORD_REPLACE_MAPPINGS: { linking: true } },
+      mockMgmtClient()
+    );
+    await context.loadAssetsFromLocal();
+
+    expect(context.assets.clients).to.deep.equal([
+      { name: 'linkedClient', google_account_linking: { allow_streamlined_linking: true } },
+      { name: 'offClient', google_account_linking: { allow_streamlined_linking: false } },
+      { name: 'clearedClient', google_account_linking: null },
+    ]);
+  });
+
+  it('should keep google_account_linking in the dump, including false', async () => {
+    const context = new Context({ AUTH0_INPUT_FILE: './test.yml' }, mockMgmtClient());
+
+    context.assets.clients = [
+      { name: 'onClient', google_account_linking: { allow_streamlined_linking: true } },
+      { name: 'offClient', google_account_linking: { allow_streamlined_linking: false } },
+    ];
+
+    const dumped = await handler.dump(context);
+
+    expect(dumped.clients[0].google_account_linking).to.deep.equal({
+      allow_streamlined_linking: true,
+    });
+    expect(dumped.clients[1].google_account_linking).to.deep.equal({
+      allow_streamlined_linking: false,
+    });
+  });
 });
