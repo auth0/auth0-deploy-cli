@@ -168,6 +168,8 @@ Dry Run completed successfully. No changes have been made to your Auth0 tenant.
 └
 ```
 
+The detailed diff output lists field-level differences for resources present in both configurations. Creates and deletes appear in the preview table only.
+
 ## Interactive Options
 
 After displaying the dry run preview, the CLI presents interactive options:
