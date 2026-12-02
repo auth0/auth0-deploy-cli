@@ -7,7 +7,7 @@ import { calculateChanges } from '../../calculateChanges';
 import { getConnectionProfile } from './connectionProfiles';
 import { getUserAttributeProfiles } from './userAttributeProfiles';
 import log from '../../../logger';
-import { shouldExcludeThirdPartyClients, writeSkippingUnavailableOidcSupport } from '../../utils';
+import { shouldExcludeThirdPartyClients, writeSkippingUnavailableFields } from '../../utils';
 
 const multiResourceRefreshTokenPoliciesSchema = {
   type: ['array', 'null'],
@@ -529,6 +529,19 @@ export const schema = {
           'Indicates the security mode for a Third Party Client, to apply new security semantics and improvements.',
       },
       oidc_support: oidcSupportSchema,
+      google_account_linking: {
+        type: ['object', 'null'],
+        description:
+          'Configuration for Google streamlined account linking. Early Access, requires this feature to be enabled on the tenant. null clears the configuration on update.',
+        properties: {
+          allow_streamlined_linking: {
+            type: 'boolean',
+            description: 'Enables the Google streamlined account linking flow for this client.',
+          },
+        },
+        minProperties: 1,
+        additionalProperties: false,
+      },
       redirection_policy: {
         type: 'string',
         enum: ['allow_always', 'open_redirect_protection'],
@@ -613,6 +626,14 @@ export const schema = {
 };
 
 export type Client = Management.Client;
+
+// Retries a client write without each EA field the tenant doesn't have enabled
+const writeSkippingUnavailableClientFields = <P extends object, T>(
+  payload: P,
+  label: string,
+  write: (payload: P) => Promise<T>
+): Promise<T> =>
+  writeSkippingUnavailableFields(payload, ['oidc_support', 'google_account_linking'], label, write);
 
 // Dynamic CIMD clients register themselves during the authorization flow; they are not
 // managed by the Deploy CLI.
@@ -1055,9 +1076,11 @@ export default class ClientHandler extends DefaultAPIHandler {
     client: Client
   ): Promise<Management.RegisterCimdClientResponseContent | Client> {
     if (!this.isCimdClient(client)) {
-      return writeSkippingUnavailableOidcSupport(
-        client,
-        'oidc_support',
+      // null clears the field on update; create rejects it
+      const createPayload =
+        client.google_account_linking === null ? omit(client, 'google_account_linking') : client;
+      return writeSkippingUnavailableClientFields(
+        createPayload,
         `client "${client.name}"`,
         (payload) => this.client.clients.create(payload as Management.CreateClientRequestContent)
       );
@@ -1090,6 +1113,7 @@ export default class ClientHandler extends DefaultAPIHandler {
       'jwt_configuration',
       'refresh_token',
       'oidc_support',
+      'google_account_linking',
       'redirection_policy',
     ]) as Management.UpdateClientRequestContent;
   }
@@ -1121,9 +1145,8 @@ export default class ClientHandler extends DefaultAPIHandler {
         }
       }
 
-      return writeSkippingUnavailableOidcSupport(
+      return writeSkippingUnavailableClientFields(
         payload,
-        'oidc_support',
         `client "${client.name || clientId}"`,
         (body) => this.client.clients.update(clientId, body)
       );
@@ -1133,9 +1156,8 @@ export default class ClientHandler extends DefaultAPIHandler {
     const registrationClientId = client.client_id || clientId;
 
     if (registrationClientId && Object.keys(updatePayload).length > 0) {
-      return writeSkippingUnavailableOidcSupport(
+      return writeSkippingUnavailableClientFields(
         updatePayload,
-        'oidc_support',
         `client "${client.name || registrationClientId}"`,
         (body) => this.client.clients.update(registrationClientId, body)
       );

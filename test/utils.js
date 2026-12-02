@@ -376,7 +376,7 @@ export function createDirWithNestedDir(repoDir, files) {
   });
 }
 
-// 403 the Management API returns when a write carries oidc_support and the tenant doesn't have it enabled
+// 403 the Management API returns when a write carries an EA field (e.g. oidc_support) the tenant doesn't have enabled
 export function notEnabledError(message = 'oidc_support is not available for this tenant.') {
   return Object.assign(new Error('Forbidden'), {
     statusCode: 403,
