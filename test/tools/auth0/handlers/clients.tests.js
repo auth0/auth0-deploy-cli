@@ -94,6 +94,41 @@ describe('#clients handler', () => {
       expect(valid).to.equal(false);
     });
 
+    const expressConfiguration = {
+      initiate_login_uri_template: 'https://{organization_name}.example.com/login',
+      user_attribute_profile_id: 'My User Attribute Profile',
+      connection_profile_id: 'My Connection Profile',
+      enable_client: true,
+      enable_organization: true,
+      okta_oin_client_id: 'My OIN Client',
+      admin_login_domain: 'login.example.com',
+    };
+
+    it('should pass validation with express_configuration.okta_oin_listing_url', () => {
+      const valid = ajv.validate(clients.schema, [
+        {
+          name: 'someExpressClient',
+          express_configuration: {
+            ...expressConfiguration,
+            okta_oin_listing_url: 'https://www.okta.com/integrations/my-app/',
+          },
+        },
+      ]);
+      expect(valid).to.equal(true);
+      expect(ajv.errors).to.be.null;
+    });
+
+    it('should fail validation with non-string express_configuration.okta_oin_listing_url', () => {
+      const valid = ajv.validate(clients.schema, [
+        {
+          name: 'someExpressClient',
+          express_configuration: { ...expressConfiguration, okta_oin_listing_url: 123 },
+        },
+      ]);
+      expect(valid).to.equal(false);
+      expect(ajv.errors[0].dataPath).to.include('express_configuration.okta_oin_listing_url');
+    });
+
     it('should pass validation with my_organization_configuration.third_party_client_access', () => {
       const valid = ajv.validate(clients.schema, [
         {
@@ -977,6 +1012,7 @@ describe('#clients handler', () => {
           user_attribute_profile_id: 'My User Attribute Profile',
           connection_profile_id: 'My Connection Profile',
           okta_oin_client_id: 'My OIN Client',
+          okta_oin_listing_url: 'https://www.okta.com/integrations/my-app/',
         },
       };
 
@@ -990,6 +1026,7 @@ describe('#clients handler', () => {
               user_attribute_profile_id: 'uap_123',
               connection_profile_id: 'cp_123',
               okta_oin_client_id: 'client_123',
+              okta_oin_listing_url: 'https://www.okta.com/integrations/my-app/',
             });
             return Promise.resolve({ data });
           },
@@ -1452,6 +1489,73 @@ describe('#clients handler', () => {
           ],
         },
       ]);
+    });
+
+    it('should update express_configuration without okta_oin_listing_url when it is omitted', async () => {
+      let wasUpdateCalled = false;
+      const auth0 = {
+        clients: {
+          create: () => Promise.resolve({ data: [] }),
+          update: function (client_id, data) {
+            if (client_id !== 'client1') return Promise.resolve({ data });
+            wasUpdateCalled = true;
+            expect(data.express_configuration).to.deep.equal({
+              user_attribute_profile_id: 'uap_123',
+              connection_profile_id: 'cp_123',
+              okta_oin_client_id: 'client_123',
+            });
+            return Promise.resolve({ data });
+          },
+          delete: () => Promise.resolve({ data: [] }),
+          list: (params) =>
+            mockPagedData(params, 'clients', [
+              {
+                client_id: 'client1',
+                name: 'My Client',
+                express_configuration: {
+                  user_attribute_profile_id: 'uap_123',
+                  connection_profile_id: 'cp_123',
+                  okta_oin_client_id: 'client_123',
+                  okta_oin_listing_url: 'https://www.okta.com/integrations/my-app/',
+                },
+              },
+              { client_id: 'client_123', name: 'My OIN Client' },
+            ]),
+        },
+        connectionProfiles: {
+          list: (params) =>
+            mockPagedData(params, 'connectionProfiles', [
+              { id: 'cp_123', name: 'My Connection Profile' },
+            ]),
+        },
+        userAttributeProfiles: {
+          list: (params) =>
+            mockPagedData(params, 'userAttributeProfiles', [
+              { id: 'uap_123', name: 'My User Attribute Profile' },
+            ]),
+        },
+        pool,
+      };
+
+      const handler = new clients.default({ client: pageClient(auth0), config });
+      const stageFn = Object.getPrototypeOf(handler).processChanges;
+
+      await stageFn.apply(handler, [
+        {
+          clients: [
+            {
+              name: 'My Client',
+              express_configuration: {
+                user_attribute_profile_id: 'My User Attribute Profile',
+                connection_profile_id: 'My Connection Profile',
+                okta_oin_client_id: 'My OIN Client',
+              },
+            },
+            { name: 'My OIN Client' },
+          ],
+        },
+      ]);
+      expect(wasUpdateCalled).to.equal(true);
     });
 
     it('should delete client and create another one instead', async () => {
@@ -2886,6 +2990,39 @@ describe('#clients handler', () => {
         ]);
       });
 
+      it('should send redirection_policy when updating a CIMD client', async () => {
+        const updates = [];
+        const auth0 = mockAuth0(
+          {
+            update: (clientId, data) => {
+              updates.push({ clientId, data });
+              return Promise.resolve({ data });
+            },
+          },
+          [{ ...existingCimd[0], redirection_policy: 'open_redirect_protection' }]
+        );
+
+        await runProcessChanges(auth0, {
+          clients: [
+            {
+              name: 'MCP Tool Server',
+              external_client_id: cimdUrl,
+              redirection_policy: 'allow_always',
+              // Sourced from the metadata document; the API rejects these on CIMD clients
+              callbacks: ['http://localhost/callback'],
+              token_endpoint_auth_method: 'none',
+            },
+          ],
+        });
+
+        expect(updates).to.deep.equal([
+          {
+            clientId: 'client1',
+            data: { redirection_policy: 'allow_always' },
+          },
+        ]);
+      });
+
       it('should update a CIMD client without oidc_support and warn when the tenant does not have it enabled', async () => {
         const payloads = [];
         const auth0 = mockAuth0(
@@ -2909,6 +3046,408 @@ describe('#clients handler', () => {
         ]);
         expect(
           warnings.some((w) => w.includes('oidc_support') && w.includes('MCP Tool Server'))
+        ).to.equal(true);
+      });
+    });
+  });
+
+  describe('#clients google_account_linking', () => {
+    const galNotEnabled = () =>
+      notEnabledError('google_account_linking is not available for this tenant.');
+
+    const mockAuth0 = (overrides = {}, existing = []) => ({
+      clients: {
+        create: (data) => Promise.resolve({ data }),
+        update: (clientId, data) => Promise.resolve({ data }),
+        delete: () => Promise.resolve({ data: {} }),
+        list: (params) => mockPagedData(params, 'clients', existing),
+        ...overrides,
+      },
+      connectionProfiles: { list: (params) => mockPagedData(params, 'connectionProfiles', []) },
+      userAttributeProfiles: {
+        list: (params) => mockPagedData(params, 'userAttributeProfiles', []),
+      },
+      pool,
+    });
+
+    const runProcessChanges = async (auth0, assets) => {
+      const handler = new clients.default({ client: pageClient(auth0), config });
+      await Object.getPrototypeOf(handler).processChanges.apply(handler, [assets]);
+    };
+
+    describe('schema', () => {
+      const ajv = new Ajv({ useDefaults: true, nullable: true });
+      const validate = (value) =>
+        ajv.validate(clients.schema, [{ name: 'c', google_account_linking: value }]);
+
+      [{ allow_streamlined_linking: true }, { allow_streamlined_linking: false }, null].forEach(
+        (value) => {
+          it(`should accept ${JSON.stringify(value)}`, () => {
+            expect(validate(value)).to.equal(true);
+          });
+        }
+      );
+
+      [
+        {},
+        { allow_streamlined_linking: 'yes' },
+        { allow_streamlined_linking: true, other: 1 },
+        'enabled',
+      ].forEach((value) => {
+        it(`should reject ${JSON.stringify(value)}`, () => {
+          expect(validate(value)).to.equal(false);
+        });
+      });
+    });
+
+    it('should send google_account_linking when creating a client', async () => {
+      let created;
+      const auth0 = mockAuth0({
+        create: (data) => {
+          created = data;
+          return Promise.resolve({ data });
+        },
+      });
+
+      await runProcessChanges(auth0, {
+        clients: [{ name: 'c', google_account_linking: { allow_streamlined_linking: true } }],
+      });
+
+      expect(created.google_account_linking).to.deep.equal({ allow_streamlined_linking: true });
+    });
+
+    it('should drop a null google_account_linking when creating a client', async () => {
+      let created;
+      const auth0 = mockAuth0({
+        create: (data) => {
+          created = data;
+          return Promise.resolve({ data });
+        },
+      });
+
+      await runProcessChanges(auth0, { clients: [{ name: 'c', google_account_linking: null }] });
+
+      expect(created).to.deep.equal({ name: 'c' });
+    });
+
+    it('should send google_account_linking when updating a client', async () => {
+      let updated;
+      const auth0 = mockAuth0(
+        {
+          update: (clientId, data) => {
+            updated = data;
+            return Promise.resolve({ data });
+          },
+        },
+        [
+          {
+            client_id: 'client1',
+            name: 'c',
+            google_account_linking: { allow_streamlined_linking: true },
+          },
+        ]
+      );
+
+      await runProcessChanges(auth0, {
+        clients: [
+          {
+            client_id: 'client1',
+            name: 'c',
+            google_account_linking: { allow_streamlined_linking: false },
+          },
+        ],
+      });
+
+      expect(updated.google_account_linking).to.deep.equal({ allow_streamlined_linking: false });
+    });
+
+    it('should send a null google_account_linking when updating a client to clear it', async () => {
+      let updated;
+      const auth0 = mockAuth0(
+        {
+          update: (clientId, data) => {
+            updated = data;
+            return Promise.resolve({ data });
+          },
+        },
+        [
+          {
+            client_id: 'client1',
+            name: 'c',
+            google_account_linking: { allow_streamlined_linking: true },
+          },
+        ]
+      );
+
+      await runProcessChanges(auth0, {
+        clients: [{ client_id: 'client1', name: 'c', google_account_linking: null }],
+      });
+
+      expect(updated).to.have.property('google_account_linking', null);
+    });
+
+    it('should create without google_account_linking and warn when the tenant does not have it enabled', async () => {
+      const payloads = [];
+      const auth0 = mockAuth0({
+        create: (data) => {
+          payloads.push(data);
+          if (data.google_account_linking) return Promise.reject(galNotEnabled());
+          return Promise.resolve({ data });
+        },
+      });
+
+      const warnings = await withCapturedWarnings(() =>
+        runProcessChanges(auth0, {
+          clients: [
+            { name: 'someClient', google_account_linking: { allow_streamlined_linking: false } },
+          ],
+        })
+      );
+
+      expect(payloads).to.have.length(2);
+      expect(payloads[1]).to.deep.equal({ name: 'someClient' });
+      expect(
+        warnings.some((w) => w.includes('google_account_linking') && w.includes('someClient'))
+      ).to.equal(true);
+    });
+
+    it('should update without google_account_linking and warn when the tenant does not have it enabled', async () => {
+      const payloads = [];
+      const auth0 = mockAuth0(
+        {
+          update: (clientId, data) => {
+            payloads.push(data);
+            if (data.google_account_linking) return Promise.reject(galNotEnabled());
+            return Promise.resolve({ data });
+          },
+        },
+        [{ client_id: 'client1', name: 'c', description: 'old' }]
+      );
+
+      const warnings = await withCapturedWarnings(() =>
+        runProcessChanges(auth0, {
+          clients: [
+            {
+              client_id: 'client1',
+              name: 'c',
+              description: 'new',
+              google_account_linking: { allow_streamlined_linking: true },
+            },
+          ],
+        })
+      );
+
+      expect(payloads).to.have.length(2);
+      expect(payloads[1]).to.not.have.property('google_account_linking');
+      expect(payloads[1].description).to.equal('new');
+      expect(warnings.some((w) => w.includes('google_account_linking'))).to.equal(true);
+    });
+
+    it('should skip both oidc_support and google_account_linking when the tenant has neither enabled', async () => {
+      const payloads = [];
+      const auth0 = mockAuth0({
+        create: (data) => {
+          payloads.push(data);
+          if (data.oidc_support) return Promise.reject(notEnabledError());
+          if (data.google_account_linking) return Promise.reject(galNotEnabled());
+          return Promise.resolve({ data });
+        },
+      });
+
+      const warnings = await withCapturedWarnings(() =>
+        runProcessChanges(auth0, {
+          clients: [
+            {
+              name: 'c',
+              oidc_support: { is_allowed: false },
+              google_account_linking: { allow_streamlined_linking: true },
+            },
+          ],
+        })
+      );
+
+      expect(payloads[payloads.length - 1]).to.deep.equal({ name: 'c' });
+      expect(warnings.filter((w) => w.includes('oidc_support'))).to.have.length(1);
+      expect(warnings.filter((w) => w.includes('google_account_linking'))).to.have.length(1);
+    });
+
+    it('should skip each field once when google_account_linking is rejected before oidc_support', async () => {
+      const payloads = [];
+      const auth0 = mockAuth0({
+        create: (data) => {
+          payloads.push(data);
+          if (data.google_account_linking) return Promise.reject(galNotEnabled());
+          if (data.oidc_support) return Promise.reject(notEnabledError());
+          return Promise.resolve({ data });
+        },
+      });
+
+      const warnings = await withCapturedWarnings(() =>
+        runProcessChanges(auth0, {
+          clients: [
+            {
+              name: 'c',
+              oidc_support: { is_allowed: false },
+              google_account_linking: { allow_streamlined_linking: true },
+            },
+          ],
+        })
+      );
+
+      expect(payloads).to.have.length(3);
+      expect(payloads[payloads.length - 1]).to.deep.equal({ name: 'c' });
+      expect(warnings.filter((w) => w.includes('oidc_support'))).to.have.length(1);
+      expect(warnings.filter((w) => w.includes('google_account_linking'))).to.have.length(1);
+    });
+
+    it('should keep google_account_linking when only oidc_support is unavailable', async () => {
+      const payloads = [];
+      const auth0 = mockAuth0({
+        create: (data) => {
+          payloads.push(data);
+          if (data.oidc_support) return Promise.reject(notEnabledError());
+          return Promise.resolve({ data });
+        },
+      });
+
+      await withCapturedWarnings(() =>
+        runProcessChanges(auth0, {
+          clients: [
+            {
+              name: 'c',
+              oidc_support: { is_allowed: false },
+              google_account_linking: { allow_streamlined_linking: true },
+            },
+          ],
+        })
+      );
+
+      expect(payloads[payloads.length - 1]).to.deep.equal({
+        name: 'c',
+        google_account_linking: { allow_streamlined_linking: true },
+      });
+    });
+
+    it('should rethrow a google_account_linking validation error without retrying', async () => {
+      let calls = 0;
+      const auth0 = mockAuth0({
+        create: () => {
+          calls += 1;
+          return Promise.reject(
+            Object.assign(new Error('Bad'), {
+              statusCode: 400,
+              body: {
+                errorCode: 'invalid_body',
+                message:
+                  '`google_account_linking` can only be configured for a confidential client',
+              },
+            })
+          );
+        },
+      });
+
+      let error;
+      try {
+        await runProcessChanges(auth0, {
+          clients: [{ name: 'c', google_account_linking: { allow_streamlined_linking: true } }],
+        });
+      } catch (err) {
+        error = err;
+      }
+
+      expect(error).to.be.an('error');
+      expect(calls).to.equal(1);
+    });
+
+    describe('CIMD clients', () => {
+      const cimdUrl = 'https://mcpserver.example.com/client.json';
+      const existingCimd = [
+        { client_id: 'client1', name: 'MCP Tool Server', external_client_id: cimdUrl },
+      ];
+      const localCimd = {
+        name: 'MCP Tool Server',
+        external_client_id: cimdUrl,
+        description: 'updated description',
+        google_account_linking: { allow_streamlined_linking: true },
+      };
+
+      it('should send google_account_linking when updating a CIMD client', async () => {
+        const updates = [];
+        const auth0 = mockAuth0(
+          {
+            update: (clientId, data) => {
+              updates.push({ clientId, data });
+              return Promise.resolve({ data });
+            },
+          },
+          existingCimd
+        );
+
+        await runProcessChanges(auth0, { clients: [localCimd] });
+
+        expect(updates).to.deep.equal([
+          {
+            clientId: 'client1',
+            data: {
+              description: 'updated description',
+              google_account_linking: { allow_streamlined_linking: true },
+            },
+          },
+        ]);
+      });
+
+      it('should send a null google_account_linking when updating a CIMD client to clear it', async () => {
+        const updates = [];
+        const auth0 = mockAuth0(
+          {
+            update: (clientId, data) => {
+              updates.push({ clientId, data });
+              return Promise.resolve({ data });
+            },
+          },
+          existingCimd
+        );
+
+        await runProcessChanges(auth0, {
+          clients: [{ ...localCimd, google_account_linking: null }],
+        });
+
+        expect(updates).to.deep.equal([
+          {
+            clientId: 'client1',
+            data: { description: 'updated description', google_account_linking: null },
+          },
+        ]);
+      });
+
+      it('should update a CIMD client without google_account_linking and warn when the tenant does not have it enabled', async () => {
+        const payloads = [];
+        const auth0 = mockAuth0(
+          {
+            update: (clientId, data) => {
+              payloads.push(data);
+              if (data.google_account_linking) return Promise.reject(galNotEnabled());
+              return Promise.resolve({ data });
+            },
+          },
+          existingCimd
+        );
+
+        const warnings = await withCapturedWarnings(() =>
+          runProcessChanges(auth0, { clients: [localCimd] })
+        );
+
+        expect(payloads).to.deep.equal([
+          {
+            description: 'updated description',
+            google_account_linking: { allow_streamlined_linking: true },
+          },
+          { description: 'updated description' },
+        ]);
+        expect(
+          warnings.some(
+            (w) => w.includes('google_account_linking') && w.includes('MCP Tool Server')
+          )
         ).to.equal(true);
       });
     });

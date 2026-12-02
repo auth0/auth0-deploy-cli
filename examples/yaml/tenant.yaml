@@ -70,6 +70,7 @@ clients:
       enable_organization: true
       okta_oin_client_id: "My Okta OIN Client"
       admin_login_domain: "login.myapp.com"
+      okta_oin_listing_url: "https://www.okta.com/integrations/my-app/"
   -
     name: "My Token Exchange App"
     app_type: "regular_web"
