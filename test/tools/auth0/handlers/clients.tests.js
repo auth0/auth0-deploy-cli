@@ -2886,6 +2886,39 @@ describe('#clients handler', () => {
         ]);
       });
 
+      it('should send redirection_policy when updating a CIMD client', async () => {
+        const updates = [];
+        const auth0 = mockAuth0(
+          {
+            update: (clientId, data) => {
+              updates.push({ clientId, data });
+              return Promise.resolve({ data });
+            },
+          },
+          [{ ...existingCimd[0], redirection_policy: 'open_redirect_protection' }]
+        );
+
+        await runProcessChanges(auth0, {
+          clients: [
+            {
+              name: 'MCP Tool Server',
+              external_client_id: cimdUrl,
+              redirection_policy: 'allow_always',
+              // Sourced from the metadata document; the API rejects these on CIMD clients
+              callbacks: ['http://localhost/callback'],
+              token_endpoint_auth_method: 'none',
+            },
+          ],
+        });
+
+        expect(updates).to.deep.equal([
+          {
+            clientId: 'client1',
+            data: { redirection_policy: 'allow_always' },
+          },
+        ]);
+      });
+
       it('should update a CIMD client without oidc_support and warn when the tenant does not have it enabled', async () => {
         const payloads = [];
         const auth0 = mockAuth0(

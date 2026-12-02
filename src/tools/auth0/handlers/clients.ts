@@ -1114,6 +1114,7 @@ export default class ClientHandler extends DefaultAPIHandler {
       'refresh_token',
       'oidc_support',
       'google_account_linking',
+      'redirection_policy',
     ]) as Management.UpdateClientRequestContent;
   }
 
