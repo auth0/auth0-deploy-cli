@@ -513,4 +513,52 @@ describe('#directory context clients', () => {
       allowed_scopes: ['profile'],
     });
   });
+
+  it('should process google_account_linking, including keyword replacement and null', async () => {
+    const files = {
+      [constants.CLIENTS_DIRECTORY]: {
+        'linkedClient.json':
+          '{ "name": "linkedClient", "google_account_linking": { "allow_streamlined_linking": "@@linking@@" } }',
+        'offClient.json':
+          '{ "name": "offClient", "google_account_linking": { "allow_streamlined_linking": false } }',
+        'clearedClient.json': '{ "name": "clearedClient", "google_account_linking": null }',
+      },
+    };
+
+    const repoDir = path.join(testDataDir, 'directory', 'clientsGoogleAccountLinking');
+    createDir(repoDir, files);
+
+    const context = new Context(
+      { AUTH0_INPUT_FILE: repoDir, AUTH0_KEYWORD_REPLACE_MAPPINGS: { linking: true } },
+      mockMgmtClient()
+    );
+    await context.loadAssetsFromLocal();
+
+    expect(context.assets.clients).to.deep.equal([
+      { name: 'clearedClient', google_account_linking: null },
+      { name: 'linkedClient', google_account_linking: { allow_streamlined_linking: true } },
+      { name: 'offClient', google_account_linking: { allow_streamlined_linking: false } },
+    ]);
+  });
+
+  it('should keep google_account_linking in the dump, including false', async () => {
+    const dir = path.join(testDataDir, 'directory', 'clientsGoogleAccountLinkingDump');
+    cleanThenMkdir(dir);
+    const context = new Context({ AUTH0_INPUT_FILE: dir }, mockMgmtClient());
+
+    context.assets.clients = [
+      { name: 'onClient', google_account_linking: { allow_streamlined_linking: true } },
+      { name: 'offClient', google_account_linking: { allow_streamlined_linking: false } },
+    ];
+
+    await handler.dump(context);
+
+    const load = (name) => loadJSON(path.join(dir, 'clients', `${name}.json`));
+    expect(load('onClient').google_account_linking).to.deep.equal({
+      allow_streamlined_linking: true,
+    });
+    expect(load('offClient').google_account_linking).to.deep.equal({
+      allow_streamlined_linking: false,
+    });
+  });
 });

@@ -592,6 +592,68 @@ describe('#connections handler', () => {
       ]);
     });
 
+    it('should preserve client_id and allowed_audiences in google-oauth2 connection options', async () => {
+      const options = {
+        client_id: 'google-client-id',
+        allowed_audiences: ['aud-1.apps.googleusercontent.com', 'aud-2.apps.googleusercontent.com'],
+      };
+      let created;
+      const auth0 = {
+        connections: {
+          create: (data) => {
+            created = data;
+            return Promise.resolve({ data: { ...data, id: 'con_google' } });
+          },
+          get: () =>
+            Promise.resolve({
+              id: 'con_google',
+              name: 'google-oauth2',
+              strategy: 'google-oauth2',
+              options,
+            }),
+          update: () => Promise.resolve({ data: [] }),
+          delete: () => Promise.resolve({ data: [] }),
+          list: (params) => {
+            if (params.name === 'google-oauth2') {
+              return mockPagedData(params, 'connections', [
+                { id: 'con_google', name: 'google-oauth2', strategy: 'google-oauth2', options },
+              ]);
+            }
+
+            return mockPagedData(params, 'connections', []);
+          },
+          _getRestClient: () => ({}),
+          clients: {
+            get: () => Promise.resolve(mockPagedData({}, 'clients', [])),
+            update: () => Promise.resolve({}),
+          },
+        },
+        clients: {
+          list: (params) =>
+            mockPagedData(params, 'clients', [{ name: 'client1', client_id: 'client_id_1' }]),
+        },
+        pool,
+      };
+
+      const handler = new connections.default({ client: pageClient(auth0), config });
+      const stageFn = Object.getPrototypeOf(handler).processChanges;
+
+      await stageFn.apply(handler, [
+        {
+          connections: [
+            {
+              name: 'google-oauth2',
+              strategy: 'google-oauth2',
+              enabled_clients: ['client1'],
+              options,
+            },
+          ],
+        },
+      ]);
+
+      expect(created.options).to.deep.equal(options);
+    });
+
     it('should get connections', async () => {
       const clientId = 'rFeR6vyzQcDEgSUsASPeF4tXr3xbZhxE';
       let getEnabledClientsCalledOnce = false;
