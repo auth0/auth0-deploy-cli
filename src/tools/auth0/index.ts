@@ -351,7 +351,8 @@ export default class Auth0 {
     }
 
     if (opts.diffFile) {
-      output += await exportDiffLogHelper();
+      await exportDiffLog(dryRunDiffFileName);
+      output += getExportedDiffLogSuccessMessage();
     }
 
     output += '\n\n';
@@ -383,7 +384,12 @@ export default class Auth0 {
           await this.processChanges();
           break;
         case 'dry-run-export': {
-          printCLIMessage(await exportDiffLogHelper());
+          try {
+            await exportDiffLog(dryRunDiffFileName);
+            printCLIMessage(getExportedDiffLogSuccessMessage());
+          } catch (error) {
+            printCLIMessage(`\n${chalk.red(String(error))}\n`);
+          }
           break;
         }
         case 'dry-run-exit':
@@ -402,11 +408,6 @@ export default class Auth0 {
   }
 }
 
-async function exportDiffLogHelper(): Promise<string> {
-  try {
-    await exportDiffLog(dryRunDiffFileName);
-    return `\n${chalk.cyan(`Exported on ./${dryRunDiffFileName}`)}\n`;
-  } catch (error) {
-    return `\n${chalk.red(`Failed to export diff to ./${dryRunDiffFileName}: ${String(error)}`)}\n`;
-  }
+function getExportedDiffLogSuccessMessage(): string {
+  return `\n${chalk.cyan(`Exported on ./${dryRunDiffFileName}`)}\n`;
 }
