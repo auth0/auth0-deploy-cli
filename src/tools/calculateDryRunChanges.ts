@@ -72,6 +72,11 @@ const diffLog = (resourceTypeName: string, message: string[]): void => {
 export const getDiffLog = (resourceTypeName?: string): string[] | { [key: string]: string[] } =>
   resourceTypeName ? logStore[resourceTypeName] || [] : logStore;
 
+// Clears the store so a later dry run in the same process does not repeat earlier entries.
+export const resetDiffLog = (): void => {
+  Object.keys(logStore).forEach((key) => delete logStore[key]);
+};
+
 /**
  * Returns a human-readable label for an asset used as the keyObjPath prefix in diff messages.
  * Named resources (those with a `name` field) use the name directly.
@@ -137,7 +142,7 @@ export const exportDiffLog = async (fileName: string, resourceTypeName?: string)
   try {
     await fs.writeFile(`./${fileName}`, JSON.stringify(diffLogData, null, 2));
   } catch (error) {
-    log.error(`Failed to export diff log: ${String(error)}`);
+    throw new Error(`Failed to export diff log: ${String(error)}`);
   }
 };
 

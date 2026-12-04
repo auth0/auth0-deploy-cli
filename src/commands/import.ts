@@ -16,6 +16,8 @@ export default async function importCMD(params: ImportParams) {
     secret: clientSecret,
     experimental_ea: experimentalEA,
     dry_run: dryRun,
+    dry_run_diff_file: dryRunDiffFile,
+    dry_run_diff_stdout: dryRunDiffStdout,
     interactive = false,
     apply = false,
   } = params;
@@ -41,8 +43,24 @@ export default async function importCMD(params: ImportParams) {
     throw new Error('--interactive must be used with --dry-run.');
   }
 
+  if (dryRunDiffFile && !effectiveDryRun) {
+    throw new Error('--dry-run-diff-file must be used with --dry-run.');
+  }
+
+  if (dryRunDiffStdout && !effectiveDryRun) {
+    throw new Error('--dry-run-diff-stdout must be used with --dry-run.');
+  }
+
   if (interactive && apply) {
     throw new Error('--interactive and --apply cannot be used together.');
+  }
+
+  if (interactive && dryRunDiffFile) {
+    throw new Error('--interactive and --dry-run-diff-file cannot be used together.');
+  }
+
+  if (interactive && dryRunDiffStdout) {
+    throw new Error('--interactive and --dry-run-diff-stdout cannot be used together.');
   }
 
   if (shouldInheritEnv) {
@@ -90,6 +108,14 @@ export default async function importCMD(params: ImportParams) {
   if (apply || isTruthy(existingDryRunApply)) {
     overrides.AUTH0_DRY_RUN_APPLY = true;
     nconf.set('AUTH0_DRY_RUN_APPLY', true);
+  }
+  if (dryRunDiffFile !== undefined) {
+    overrides.AUTH0_DRY_RUN_DIFF_FILE = dryRunDiffFile;
+    nconf.set('AUTH0_DRY_RUN_DIFF_FILE', dryRunDiffFile);
+  }
+  if (dryRunDiffStdout !== undefined) {
+    overrides.AUTH0_DRY_RUN_DIFF_STDOUT = dryRunDiffStdout;
+    nconf.set('AUTH0_DRY_RUN_DIFF_STDOUT', dryRunDiffStdout);
   }
 
   nconf.overrides(overrides);

@@ -550,8 +550,8 @@ export function isDryRun(config: ConfigFunction): boolean {
 }
 
 // Print a message to the CLI message console
-export function printCLIMessage(message: string): void {
-  process.stdout.write(message + '\n');
+export function printCLIMessage(message: string, callback?: (error?: Error | null) => void): void {
+  process.stdout.write(message + '\n', callback);
 }
 
 export const isFeatureNotEnabledError = (err): boolean =>

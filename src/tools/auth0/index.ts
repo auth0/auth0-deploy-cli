@@ -2,6 +2,7 @@ import Ajv from 'ajv/lib/ajv';
 import { cloneDeep } from 'lodash';
 import chalk from 'chalk';
 import { intro, select, spinner, log as promptsLog } from '@clack/prompts';
+import { promisify } from 'node:util';
 
 import { PromisePoolExecutor } from 'promise-pool-executor';
 import pagedClient from './client';
@@ -18,12 +19,27 @@ import {
 } from '../../types';
 import APIHandler from './handlers/default';
 import { ConfigFunction } from '../../configFactory';
-import { dryRunFormatAssets, exportDiffLog } from '../calculateDryRunChanges';
+import {
+  dryRunFormatAssets,
+  exportDiffLog,
+  getDiffLog,
+  resetDiffLog,
+} from '../calculateDryRunChanges';
 import { isTruthy } from '../../utils';
 import { printCLIMessage } from '../utils';
 import log from '../../logger';
 
 export type Stage = 'load' | 'validate' | 'processChanges';
+type DryRunOptions = {
+  /** Whether this is a dry run requiring terminal interaction. */
+  interactive?: boolean;
+  /** Whether to print dry run diff to stdout. Only for non-interactive dry-runs. */
+  diffStdout?: boolean;
+  /** Whether to export dry run diff to a file. Only for non-interactive dry-runs. */
+  diffFile?: boolean;
+};
+
+const dryRunDiffFileName = 'dry-run-diff-log.json';
 
 type StageFunction = APIHandler['load']; // Using `load` method as a template for what type stage functions resemble
 
@@ -160,7 +176,7 @@ export default class Auth0 {
     await this.runStage('processChanges');
   }
 
-  async dryRun(opts: { interactive?: boolean } = {}): Promise<boolean> {
+  async dryRun(opts: DryRunOptions = {}): Promise<boolean> {
     const isDebug = process.env.AUTH0_DEBUG === 'true';
 
     const s = spinner();
@@ -171,6 +187,7 @@ export default class Auth0 {
     }
 
     // Collect changes from all handlers
+    resetDiffLog();
     const allChanges: DetailedDryRunChanges = {};
     const savedAssets = this.assets;
     this.assets = await dryRunFormatAssets(cloneDeep(this.assets), this.client);
@@ -333,9 +350,21 @@ export default class Auth0 {
       output += chalk.dim('No changes detected.');
     }
 
+    if (opts.diffStdout) {
+      const dryRunDiffJson = JSON.stringify(getDiffLog(), null, 2);
+      output += '\nDetailed change information:\n\n';
+      output += `${dryRunDiffJson}\n`;
+    }
+
+    if (opts.diffFile) {
+      await exportDiffLog(dryRunDiffFileName);
+      output += getExportedDiffLogSuccessMessage();
+    }
+
     output += '\n\n';
     output += chalk.green('Dry Run completed successfully.') + '\n';
-    printCLIMessage(output);
+    // Wait for output to flush before the CLI exits.
+    await promisify(printCLIMessage)(output);
 
     const hasChanges = tableData.length > 0;
     const shouldApplyAfterPreview = isTruthy(this.config('AUTH0_DRY_RUN_APPLY'));
@@ -361,9 +390,12 @@ export default class Auth0 {
           await this.processChanges();
           break;
         case 'dry-run-export': {
-          const fileName = 'dry-run-diff-log.json';
-          await exportDiffLog(fileName);
-          printCLIMessage('\n' + chalk.cyan(`Exported on ./${fileName}`) + '\n');
+          try {
+            await exportDiffLog(dryRunDiffFileName);
+            printCLIMessage(getExportedDiffLogSuccessMessage());
+          } catch (error) {
+            printCLIMessage(`\n${chalk.red(String(error))}\n`);
+          }
           break;
         }
         case 'dry-run-exit':
@@ -380,4 +412,8 @@ export default class Auth0 {
 
     return hasChanges;
   }
+}
+
+function getExportedDiffLogSuccessMessage(): string {
+  return `\n${chalk.cyan(`Exported on ./${dryRunDiffFileName}`)}\n`;
 }

@@ -1,3 +1,4 @@
+import { expect } from 'chai';
 import * as sinon from 'sinon';
 
 import { configFactory } from '../../src/configFactory';
@@ -68,7 +69,11 @@ describe('#tools deploy dry-run modes', () => {
 
     await deploy({}, {} as any, config);
 
-    sinon.assert.calledOnceWithExactly(dryRunStub, { interactive: false });
+    sinon.assert.calledOnceWithExactly(dryRunStub, {
+      interactive: false,
+      diffFile: false,
+      diffStdout: false,
+    });
     sinon.assert.calledOnce(processChangesStub);
   });
 
@@ -85,7 +90,108 @@ describe('#tools deploy dry-run modes', () => {
 
     await deploy({}, {} as any, config);
 
-    sinon.assert.calledOnceWithExactly(dryRunStub, { interactive: false });
+    sinon.assert.calledOnceWithExactly(dryRunStub, {
+      interactive: false,
+      diffFile: false,
+      diffStdout: false,
+    });
     sinon.assert.notCalled(processChangesStub);
+  });
+
+  it('should pass diff file and diff stdout destinations to a non-interactive preview without applying', async () => {
+    sandbox.stub(Auth0.prototype, 'validate').resolves();
+    const dryRunStub = sandbox.stub(Auth0.prototype, 'dryRun').resolves(true);
+    const processChangesStub = sandbox.stub(Auth0.prototype, 'processChanges').resolves();
+
+    const config = buildConfig({
+      AUTH0_DRY_RUN: true,
+      AUTH0_DRY_RUN_DIFF_FILE: 'true',
+      AUTH0_DRY_RUN_DIFF_STDOUT: true,
+    });
+
+    await deploy({}, {} as any, config);
+
+    sinon.assert.calledOnceWithExactly(dryRunStub, {
+      interactive: false,
+      diffFile: true,
+      diffStdout: true,
+    });
+    sinon.assert.notCalled(processChangesStub);
+  });
+
+  it('should reject configured diff file without dry run before processing changes', async () => {
+    const validate = sandbox.stub(Auth0.prototype, 'validate').resolves();
+    const processChanges = sandbox.stub(Auth0.prototype, 'processChanges').resolves();
+    const config = buildConfig({ AUTH0_DRY_RUN_DIFF_FILE: true });
+
+    try {
+      await deploy({}, {} as any, config);
+      expect.fail('Expected configured file output without dry run to be rejected.');
+    } catch (error) {
+      expect((error as Error).message).to.equal(
+        'AUTH0_DRY_RUN_DIFF_FILE must be used with AUTH0_DRY_RUN.'
+      );
+    }
+
+    sinon.assert.notCalled(validate);
+    sinon.assert.notCalled(processChanges);
+  });
+
+  it('should reject configured diff stdout without dry run before processing changes', async () => {
+    const validate = sandbox.stub(Auth0.prototype, 'validate').resolves();
+    const processChanges = sandbox.stub(Auth0.prototype, 'processChanges').resolves();
+    const config = buildConfig({ AUTH0_DRY_RUN_DIFF_STDOUT: true });
+
+    try {
+      await deploy({}, {} as any, config);
+      expect.fail('Expected configured stdout output without dry run to be rejected.');
+    } catch (error) {
+      expect((error as Error).message).to.equal(
+        'AUTH0_DRY_RUN_DIFF_STDOUT must be used with AUTH0_DRY_RUN.'
+      );
+    }
+
+    sinon.assert.notCalled(validate);
+    sinon.assert.notCalled(processChanges);
+  });
+
+  it('should reject interactive mode with configured diff stdout', async () => {
+    const validate = sandbox.stub(Auth0.prototype, 'validate').resolves();
+    const config = buildConfig({
+      AUTH0_DRY_RUN: true,
+      AUTH0_DRY_RUN_INTERACTIVE: true,
+      AUTH0_DRY_RUN_DIFF_STDOUT: true,
+    });
+
+    try {
+      await deploy({}, {} as any, config);
+      expect.fail('Expected interactive stdout diff output to be rejected.');
+    } catch (error) {
+      expect((error as Error).message).to.equal(
+        'AUTH0_DRY_RUN_INTERACTIVE and AUTH0_DRY_RUN_DIFF_STDOUT cannot be used together.'
+      );
+    }
+
+    sinon.assert.notCalled(validate);
+  });
+
+  it('should reject interactive mode with configured diff file', async () => {
+    const validate = sandbox.stub(Auth0.prototype, 'validate').resolves();
+    const config = buildConfig({
+      AUTH0_DRY_RUN: true,
+      AUTH0_DRY_RUN_INTERACTIVE: true,
+      AUTH0_DRY_RUN_DIFF_FILE: true,
+    });
+
+    try {
+      await deploy({}, {} as any, config);
+      expect.fail('Expected interactive file diff output to be rejected.');
+    } catch (error) {
+      expect((error as Error).message).to.equal(
+        'AUTH0_DRY_RUN_INTERACTIVE and AUTH0_DRY_RUN_DIFF_FILE cannot be used together.'
+      );
+    }
+
+    sinon.assert.notCalled(validate);
   });
 });
