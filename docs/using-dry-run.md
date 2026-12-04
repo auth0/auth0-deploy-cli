@@ -52,6 +52,8 @@ To write the detailed changes to stdout set `AUTH0_DRY_RUN_DIFF_STDOUT: true`.
 
 To write the detailed changes to the file `dry-run-diff-log.json` set `AUTH0_DRY_RUN_DIFF_FILE: true`.
 
+Both options require `AUTH0_DRY_RUN` to be enabled and cannot be combined with `AUTH0_DRY_RUN_INTERACTIVE`.
+
 ### Environment Variable
 
 You can also enable dry run mode using an environment variable:
@@ -63,15 +65,19 @@ a0deploy import -c config.json -i ./tenant.yaml
 
 Enable writing of change details to stdout:
 
-```
+```bash
+export AUTH0_DRY_RUN=true
 export AUTH0_DRY_RUN_DIFF_STDOUT=true
 ```
 
 Enable writing of change details to file:
 
-```
+```bash
+export AUTH0_DRY_RUN=true
 export AUTH0_DRY_RUN_DIFF_FILE=true
 ```
+
+Both options require dry run mode. An import that sets either option without `AUTH0_DRY_RUN` fails, so do not export them in an environment shared with a deployment that applies changes.
 
 ## CI/CD Usage
 
@@ -104,7 +110,7 @@ Show the preview table and print detailed changes alongside the preview:
 a0deploy import -c config.json -i tenant.yaml --dry-run --dry-run-diff-stdout
 ```
 
-Show the preview table and save detailed changes to dry-run-diff-log.json
+Show the preview table and save detailed changes to `dry-run-diff-log.json` in the working directory:
 
 ```bash
 a0deploy import -c config.json -i tenant.yaml --dry-run --dry-run-diff-file
@@ -115,6 +121,17 @@ Or combine both:
 ```bash
 a0deploy import -c config.json -i tenant.yaml --dry-run --dry-run-diff-file --dry-run-diff-stdout
 ```
+
+The detailed changes are a JSON object keyed by resource type, where each value lists the field-level differences found:
+
+```json
+{
+  "clients": ["Key [My App.description] found in 'localObj' but not in 'remoteObj'."],
+  "connections": []
+}
+```
+
+The stdout output is printed within the preview, so it is not directly parseable. Use `--dry-run-diff-file` when another tool needs to read the result. If the file cannot be written, the command fails.
 
 ### Deployment with Visibility
 

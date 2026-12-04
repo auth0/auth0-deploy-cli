@@ -95,7 +95,8 @@ function getParams(): CliParams {
       },
       dry_run_diff_stdout: {
         alias: 'dry-run-diff-stdout',
-        describe: 'Print the dry-run diff JSON alongside the preview on stdout.',
+        describe:
+          'Print the dry-run diff JSON alongside the preview on stdout. The output can include configuration values, so check CI logs before sharing them.',
         type: 'boolean',
       },
       interactive: {
@@ -178,6 +179,14 @@ function getParams(): CliParams {
     .example(
       '$0 import -c config.json -i tenant.yaml --dry-run --interactive',
       'Show plan with interactive menu (apply / export / exit)'
+    )
+    .example(
+      '$0 import -c config.json -i tenant.yaml --dry-run --dry-run-diff-file',
+      'Show plan and write the diff details to dry-run-diff-log.json (CI)'
+    )
+    .example(
+      '$0 import -c config.json -i tenant.yaml --dry-run --dry-run-diff-stdout',
+      'Show plan and print the diff details on stdout (CI)'
     )
     .example(
       '$0 dump -c config.json -f yaml -o path/to/export',
