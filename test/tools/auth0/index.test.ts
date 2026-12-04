@@ -456,6 +456,24 @@ describe('#Auth0 class', () => {
       expect(output.firstCall.args[0]).not.to.include('Exported on ./dry-run-diff-log.json');
     });
 
+    it('should not repeat diff log entries from an earlier dry run in the same process', async () => {
+      process.env.AUTH0_DEBUG = 'true';
+      sandbox
+        .stub(calculateDryRunChanges, 'dryRunFormatAssets')
+        .callsFake(async (assets) => assets);
+      const output = sandbox
+        .stub(utils, 'printCLIMessage')
+        .callsFake((_, callback) => callback?.());
+      calculateDryRunChanges.hasObjectDifferences({ a: 1 }, { a: 2 }, 'earlier', 'clients');
+
+      const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, () => undefined);
+      auth0.handlers = [] as any;
+
+      await auth0.dryRun({ diffStdout: true });
+
+      expect(output.firstCall.args[0]).not.to.include('earlier');
+    });
+
     it('should print detailed changes and write the diff file when both are requested', async () => {
       process.env.AUTH0_DEBUG = 'true';
       sandbox

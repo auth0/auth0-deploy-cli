@@ -19,7 +19,12 @@ import {
 } from '../../types';
 import APIHandler from './handlers/default';
 import { ConfigFunction } from '../../configFactory';
-import { dryRunFormatAssets, exportDiffLog, getDiffLog } from '../calculateDryRunChanges';
+import {
+  dryRunFormatAssets,
+  exportDiffLog,
+  getDiffLog,
+  resetDiffLog,
+} from '../calculateDryRunChanges';
 import { isTruthy } from '../../utils';
 import { printCLIMessage } from '../utils';
 import log from '../../logger';
@@ -182,6 +187,7 @@ export default class Auth0 {
     }
 
     // Collect changes from all handlers
+    resetDiffLog();
     const allChanges: DetailedDryRunChanges = {};
     const savedAssets = this.assets;
     this.assets = await dryRunFormatAssets(cloneDeep(this.assets), this.client);
