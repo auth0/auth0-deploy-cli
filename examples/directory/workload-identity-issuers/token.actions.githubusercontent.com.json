@@ -1,0 +1,9 @@
+{
+  "display_name": "GitHub Actions",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "jwks_uri": "https://token.actions.githubusercontent.com/.well-known/jwks",
+  "mappings": [
+    { "source_claim": "sub", "target_claim": "subject" },
+    { "source_claim": "repository", "target_claim": "repository" }
+  ]
+}

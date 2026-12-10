@@ -12,6 +12,7 @@ import {
   sanitize,
   clearClientArrays,
   assertInsideConfigRoot,
+  exportWorkloadFederationIssuer,
 } from '../../../utils';
 import { ParsedAsset } from '../../../types';
 import { DirectoryHandler } from '.';
@@ -155,7 +156,9 @@ async function dump(context: DirectoryContext): Promise<void> {
         const hasAnyCredentials = Object.values(
           client.client_authentication_methods as Record<string, any>
         ).some((method: any) => method?.credentials?.length > 0);
-        if (!hasAnyCredentials) {
+        exportWorkloadFederationIssuer(client, context.assets.workloadIdentityIssuersWithId);
+        // workload_federation carries no credentials, only the issuer and rules
+        if (!hasAnyCredentials && !client.client_authentication_methods.workload_federation) {
           delete client.client_authentication_methods;
         }
       }

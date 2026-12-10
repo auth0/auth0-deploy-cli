@@ -396,6 +396,45 @@ describe('#YAML context clients', () => {
     });
   });
 
+  it('should dump workload_federation clients with the issuer exported by URL', async () => {
+    const context = new Context({ AUTH0_INPUT_FILE: './test.yml' }, mockMgmtClient());
+
+    context.assets.workloadIdentityIssuers = [
+      { id: 'wii_github', issuer: 'https://token.actions.githubusercontent.com' },
+    ];
+    context.assets.clients = [
+      {
+        name: 'workloadClient',
+        client_authentication_methods: {
+          workload_federation: {
+            issuer_id: 'wii_github',
+            rules: [{ claim: 'repository', pattern: 'acme/*' }],
+          },
+        },
+      },
+      {
+        name: 'unknownIssuerClient',
+        client_authentication_methods: { workload_federation: { issuer_id: 'wii_unknown' } },
+      },
+      { name: 'emptyWorkloadClient', client_authentication_methods: { workload_federation: {} } },
+    ];
+
+    const dumped = await handler.dump(context);
+
+    expect(dumped.clients[0].client_authentication_methods).to.deep.equal({
+      workload_federation: {
+        issuer_id: 'https://token.actions.githubusercontent.com',
+        rules: [{ claim: 'repository', pattern: 'acme/*' }],
+      },
+    });
+    expect(dumped.clients[1].client_authentication_methods.workload_federation.issuer_id).to.equal(
+      'wii_unknown'
+    );
+    expect(dumped.clients[2].client_authentication_methods).to.deep.equal({
+      workload_federation: {},
+    });
+  });
+
   it('should process clients with token_exchange', async () => {
     const dir = path.join(testDataDir, 'yaml', 'clientsWithTokenExchange');
     cleanThenMkdir(dir);

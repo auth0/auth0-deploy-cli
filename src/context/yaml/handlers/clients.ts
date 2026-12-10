@@ -2,7 +2,12 @@ import path from 'path';
 import fs from 'fs-extra';
 import { constants } from '../../../tools';
 import log from '../../../logger';
-import { isFile, sanitize, clearClientArrays } from '../../../utils';
+import {
+  isFile,
+  sanitize,
+  clearClientArrays,
+  exportWorkloadFederationIssuer,
+} from '../../../utils';
 import { YAMLHandler } from '.';
 import YAMLContext from '..';
 import { ParsedAsset } from '../../../types';
@@ -47,7 +52,7 @@ async function dump(context: YAMLContext): Promise<ParsedClients> {
   const clientsFolder = path.join(context.basePath, constants.CLIENTS_DIRECTORY);
 
   let { clients } = context.assets;
-  const { userAttributeProfiles, connectionProfiles } = context.assets;
+  const { userAttributeProfiles, connectionProfiles, workloadIdentityIssuers } = context.assets;
 
   if (!clients) return { clients: null };
 
@@ -141,7 +146,9 @@ async function dump(context: YAMLContext): Promise<ParsedClients> {
             const hasAnyCredentials = Object.values(
               client.client_authentication_methods as Record<string, any>
             ).some((method: any) => method?.credentials?.length > 0);
-            if (!hasAnyCredentials) {
+            exportWorkloadFederationIssuer(client, workloadIdentityIssuers);
+            // workload_federation carries no credentials, only the issuer and rules
+            if (!hasAnyCredentials && !client.client_authentication_methods.workload_federation) {
               delete client.client_authentication_methods;
             }
           }

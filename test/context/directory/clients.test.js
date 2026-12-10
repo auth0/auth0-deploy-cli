@@ -379,6 +379,37 @@ describe('#directory context clients', () => {
     });
   });
 
+  it('should dump workload_federation clients with the issuer exported by URL', async () => {
+    const dir = path.join(testDataDir, 'directory', 'clientsDumpWorkloadFederation');
+    cleanThenMkdir(dir);
+    const context = new Context({ AUTH0_INPUT_FILE: dir }, mockMgmtClient());
+
+    context.assets.workloadIdentityIssuersWithId = [
+      { id: 'wii_github', issuer: 'https://token.actions.githubusercontent.com' },
+    ];
+    context.assets.clients = [
+      {
+        name: 'workloadClient',
+        client_authentication_methods: {
+          workload_federation: {
+            issuer_id: 'wii_github',
+            rules: [{ claim: 'repository', pattern: 'acme/*' }],
+          },
+        },
+      },
+    ];
+
+    await handler.dump(context);
+
+    const dumpedClient = loadJSON(path.join(dir, 'clients', 'workloadClient.json'));
+    expect(dumpedClient.client_authentication_methods).to.deep.equal({
+      workload_federation: {
+        issuer_id: 'https://token.actions.githubusercontent.com',
+        rules: [{ claim: 'repository', pattern: 'acme/*' }],
+      },
+    });
+  });
+
   it('should process clients with oidc_logout', async () => {
     const files = {
       [constants.CLIENTS_DIRECTORY]: {
