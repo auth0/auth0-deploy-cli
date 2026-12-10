@@ -14,6 +14,7 @@ import {
   assertInsideConfigRoot,
   exportWorkloadFederationIssuer,
 } from '../../../utils';
+import { issuersForClientExport } from '../../../tools/auth0/workloadIdentityIssuersApi';
 import { ParsedAsset } from '../../../types';
 import { DirectoryHandler } from '.';
 import DirectoryContext from '..';
@@ -67,6 +68,12 @@ async function dump(context: DirectoryContext): Promise<void> {
   if (excludedClients.length) {
     clients = clients.filter((client) => !excludedClients.includes(client.name ?? ''));
   }
+
+  const workloadIdentityIssuers = await issuersForClientExport(
+    context.mgmtClient,
+    clients,
+    context.assets.workloadIdentityIssuersWithId
+  );
 
   const clientsFolder = path.join(context.filePath, constants.CLIENTS_DIRECTORY);
   fs.ensureDirSync(clientsFolder);
@@ -156,7 +163,7 @@ async function dump(context: DirectoryContext): Promise<void> {
         const hasAnyCredentials = Object.values(
           client.client_authentication_methods as Record<string, any>
         ).some((method: any) => method?.credentials?.length > 0);
-        exportWorkloadFederationIssuer(client, context.assets.workloadIdentityIssuersWithId);
+        exportWorkloadFederationIssuer(client, workloadIdentityIssuers);
         // workload_federation carries no credentials, only the issuer and rules
         if (!hasAnyCredentials && !client.client_authentication_methods.workload_federation) {
           delete client.client_authentication_methods;

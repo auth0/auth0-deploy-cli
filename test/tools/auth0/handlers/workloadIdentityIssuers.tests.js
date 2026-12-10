@@ -4,6 +4,7 @@ const { expect } = require('chai');
 const { omit } = require('lodash');
 const issuers = require('../../../../src/tools/auth0/handlers/workloadIdentityIssuers');
 const cleanup = require('../../../../src/tools/auth0/handlers/workloadIdentityIssuersCleanup');
+const { getDiffLog } = require('../../../../src/tools/calculateDryRunChanges');
 const { mockPagedData, notEnabledError, withCapturedWarnings } = require('../../../utils');
 
 const pool = {
@@ -107,6 +108,20 @@ describe('#workloadIdentityIssuers handler', () => {
 
       expect(await handler.getType()).to.equal(null);
       expect(handler.unavailable).to.equal(true);
+    });
+
+    [404, 501].forEach((statusCode) => {
+      it(`should return null when the endpoint answers ${statusCode}, so the export still works`, async () => {
+        const handler = new issuers.default({
+          client: mockClient({
+            list: () => Promise.reject(Object.assign(new Error('nope'), { statusCode })),
+          }),
+          config,
+        });
+
+        expect(await handler.getType()).to.equal(null);
+        expect(handler.unavailable).to.equal(true);
+      });
     });
 
     it('should propagate other errors', async () => {
@@ -271,6 +286,28 @@ describe('#workloadIdentityIssuers handler', () => {
       expect(changes.create.map((i) => i.issuer)).to.deep.equal(['https://new.example.com']);
       expect(changes.update.map((i) => i.issuer)).to.deep.equal(['https://gitlab.com']);
       expect(changes.del.map((i) => i.issuer)).to.deep.equal([githubIssuer.issuer]);
+    });
+
+    it('should preview once when the cleanup handler previews the same assets', async () => {
+      const list = (params) =>
+        mockPagedData(params, 'workload_identity_issuers', [githubIssuer, gitlabIssuer]);
+      const main = new issuers.default({ client: mockClient({ list }), config });
+      const cleaner = new cleanup.default({ client: mockClient({ list }), config });
+      const assets = {
+        workloadIdentityIssuers: [{ ...omit(gitlabIssuer, 'id'), display_name: 'GitLab SaaS' }],
+      };
+
+      const before = getDiffLog('workloadIdentityIssuers').length;
+      const [mainChanges, cleanupChanges] = await Promise.all([
+        main.dryRunChanges(assets),
+        cleaner.dryRunChanges(assets),
+      ]);
+      const added = getDiffLog('workloadIdentityIssuers').slice(before);
+
+      expect(added.length).to.be.greaterThan(0);
+      expect(new Set(added).size).to.equal(added.length);
+      expect(cleanupChanges).to.equal(mainChanges);
+      expect(mainChanges.del.map((i) => i.issuer)).to.deep.equal([githubIssuer.issuer]);
     });
 
     it('should report nothing when the feature is not enabled on the tenant', async () => {

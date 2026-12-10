@@ -7,9 +7,11 @@ import {
   resolveWorkloadFederationIssuer,
 } from '../utils';
 import ValidationError from '../validationError';
+import log from '../../logger';
 
 // Tenants without the feature answer 403 feature_not_enabled: there is nothing to manage, so null.
-// A missing-scope 403 is reported by the base load() wrapper, so it propagates.
+// 404 and 501 mean the endpoint is not served there: skip like other EA handlers so the rest of the
+// export still works. A missing-scope 403 is reported by the base load() wrapper, so it propagates.
 export async function listWorkloadIdentityIssuers(
   client: Auth0APIClient
 ): Promise<Management.WorkloadIdentityIssuer[] | null> {
@@ -19,7 +21,32 @@ export async function listWorkloadIdentityIssuers(
     });
   } catch (err) {
     if (isFeatureNotEnabledError(err)) return null;
+    if (err?.statusCode === 404 || err?.statusCode === 501) {
+      log.debug(
+        `Workload identity issuers API is not available on this tenant (HTTP ${err.statusCode}).`
+      );
+      return null;
+    }
     throw err;
+  }
+}
+
+// Issuers to map the issuer ids of exported clients to URLs. Uses the exported asset when the issuers
+// were loaded; otherwise (excluded, not included, or not readable) lists them, since an id is not
+// portable. Never throws: ids that stay unmapped are warned about by the caller.
+export async function issuersForClientExport(
+  client: Auth0APIClient,
+  clients: Asset[],
+  loaded: Asset[] | null | undefined
+): Promise<Asset[] | null | undefined> {
+  // The directory context hands over [] when the issuers were not loaded, so an empty list counts as not loaded
+  if (loaded?.length || !clients.some(hasWorkloadFederationIssuer)) return loaded;
+
+  try {
+    return await listWorkloadIdentityIssuers(client);
+  } catch (err) {
+    log.debug(`Could not list workload identity issuers to export client issuers: ${err.message}`);
+    return null;
   }
 }
 

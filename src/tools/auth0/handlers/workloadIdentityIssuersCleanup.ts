@@ -16,12 +16,12 @@ export default class WorkloadIdentityIssuersCleanupHandler extends WorkloadIdent
 
   async validate(): Promise<void> {}
 
-  // Same preview as the main handler, without repeating its warning
+  // Same preview as the main handler (shared, not recomputed), without repeating its warning
   async dryRunChanges(assets: Assets): Promise<CalculatedChanges> {
     if (assets.workloadIdentityIssuers && !(await this.isAvailable(false))) {
       return { del: [], create: [], conflicts: [], update: [] };
     }
-    return DefaultHandler.prototype.dryRunChanges.call(this, assets);
+    return this.previewChanges(assets);
   }
 
   @order('55')

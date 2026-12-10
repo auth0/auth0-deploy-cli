@@ -7,7 +7,7 @@ import { constants } from '../../../src/tools';
 import Context from '../../../src/context/directory';
 import handler from '../../../src/context/directory/handlers/clients';
 import { loadJSON } from '../../../src/utils';
-import { cleanThenMkdir, testDataDir, createDir, mockMgmtClient } from '../../utils';
+import { cleanThenMkdir, testDataDir, createDir, mockMgmtClient, mockPagedData } from '../../utils';
 
 describe('#directory context clients', () => {
   it('should process clients', async () => {
@@ -408,6 +408,47 @@ describe('#directory context clients', () => {
         rules: [{ claim: 'repository', pattern: 'acme/*' }],
       },
     });
+  });
+
+  const workloadClient = () => ({
+    name: 'workloadClient',
+    client_authentication_methods: { workload_federation: { issuer_id: 'wii_github' } },
+  });
+
+  it('should list the issuers to export the issuer by URL when they were not loaded', async () => {
+    const dir = path.join(testDataDir, 'directory', 'clientsDumpWorkloadFederationNotLoaded');
+    cleanThenMkdir(dir);
+    const mgmt = mockMgmtClient();
+    mgmt.workloadIdentityIssuers.list = (params) =>
+      mockPagedData(params, 'workload_identity_issuers', [
+        { id: 'wii_github', issuer: 'https://token.actions.githubusercontent.com' },
+      ]);
+    const context = new Context({ AUTH0_INPUT_FILE: dir }, mgmt);
+    context.assets.clients = [workloadClient()];
+
+    await handler.dump(context);
+
+    const dumpedClient = loadJSON(path.join(dir, 'clients', 'workloadClient.json'));
+    expect(dumpedClient.client_authentication_methods.workload_federation.issuer_id).to.equal(
+      'https://token.actions.githubusercontent.com'
+    );
+  });
+
+  it('should keep the issuer id when the issuers cannot be listed', async () => {
+    const dir = path.join(testDataDir, 'directory', 'clientsDumpWorkloadFederationNoScope');
+    cleanThenMkdir(dir);
+    const mgmt = mockMgmtClient();
+    mgmt.workloadIdentityIssuers.list = () =>
+      Promise.reject(Object.assign(new Error('Insufficient scope'), { statusCode: 403 }));
+    const context = new Context({ AUTH0_INPUT_FILE: dir }, mgmt);
+    context.assets.clients = [workloadClient()];
+
+    await handler.dump(context);
+
+    const dumpedClient = loadJSON(path.join(dir, 'clients', 'workloadClient.json'));
+    expect(dumpedClient.client_authentication_methods.workload_federation.issuer_id).to.equal(
+      'wii_github'
+    );
   });
 
   it('should process clients with oidc_logout', async () => {

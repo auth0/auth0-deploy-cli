@@ -82,6 +82,49 @@ describe('#Auth0 class', () => {
     });
   });
 
+  describe('#workload identity issuers handlers', () => {
+    const typesOf = (auth0: Auth0) => auth0.handlers.map((h) => h.type);
+    const issuerHandlers = (auth0: Auth0) =>
+      auth0.handlers.filter((h) => h.type === 'workloadIdentityIssuers');
+
+    it('should register an issuers handler before clients and a cleanup handler after them', () => {
+      const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, () => undefined);
+
+      const orders = issuerHandlers(auth0).map(
+        (h) => (Object.getPrototypeOf(h).processChanges as any).order
+      );
+      const clientsOrder = (
+        Object.getPrototypeOf(auth0.handlers.find((h) => h.type === 'clients'))
+          .processChanges as any
+      ).order;
+
+      expect(orders).to.deep.equal([45, 55]);
+      expect(clientsOrder || 50)
+        .to.be.greaterThan(orders[0])
+        .and.lessThan(orders[1]);
+    });
+
+    it('should drop both handlers with AUTH0_EXCLUDED', () => {
+      const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, (key) =>
+        key === 'AUTH0_EXCLUDED' ? ['workloadIdentityIssuers'] : undefined
+      );
+
+      expect(typesOf(auth0)).to.not.include('workloadIdentityIssuers');
+    });
+
+    it('should keep both handlers with AUTH0_INCLUDED_ONLY, and drop both otherwise', () => {
+      const included = new Auth0(mockEmptyClient, mockEmptyAssets, (key) =>
+        key === 'AUTH0_INCLUDED_ONLY' ? ['workloadIdentityIssuers'] : undefined
+      );
+      const notIncluded = new Auth0(mockEmptyClient, mockEmptyAssets, (key) =>
+        key === 'AUTH0_INCLUDED_ONLY' ? ['clients'] : undefined
+      );
+
+      expect(issuerHandlers(included)).to.have.length(2);
+      expect(issuerHandlers(notIncluded)).to.have.length(0);
+    });
+  });
+
   describe('#dry run preview', () => {
     it('should render a boxed table with closed top and bottom borders', async () => {
       process.env.AUTH0_DEBUG = 'true';

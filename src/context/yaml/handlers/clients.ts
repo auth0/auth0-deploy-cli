@@ -8,6 +8,7 @@ import {
   clearClientArrays,
   exportWorkloadFederationIssuer,
 } from '../../../utils';
+import { issuersForClientExport } from '../../../tools/auth0/workloadIdentityIssuersApi';
 import { YAMLHandler } from '.';
 import YAMLContext from '..';
 import { ParsedAsset } from '../../../types';
@@ -52,7 +53,9 @@ async function dump(context: YAMLContext): Promise<ParsedClients> {
   const clientsFolder = path.join(context.basePath, constants.CLIENTS_DIRECTORY);
 
   let { clients } = context.assets;
-  const { userAttributeProfiles, connectionProfiles, workloadIdentityIssuers } = context.assets;
+  const { userAttributeProfiles, connectionProfiles } = context.assets;
+  // Captured before any await: the issuers dump replaces the asset
+  const loadedIssuers = context.assets.workloadIdentityIssuers;
 
   if (!clients) return { clients: null };
 
@@ -61,6 +64,12 @@ async function dump(context: YAMLContext): Promise<ParsedClients> {
   if (excludedClients.length) {
     clients = clients.filter((client) => !excludedClients.includes(client.name ?? ''));
   }
+
+  const workloadIdentityIssuers = await issuersForClientExport(
+    context.mgmtClient,
+    clients,
+    loadedIssuers
+  );
 
   // map ids to names for user attribute profiles and connection profiles
   clients = clients.map((client) => {

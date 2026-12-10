@@ -55,11 +55,13 @@ export default async function deploy(
   // Process changes
   await auth0.processChanges();
 
+  // Handlers that share a type (e.g. the workload identity issuers cleanup) add up
   return auth0.handlers.reduce((accum, h) => {
+    const previous = accum[h.type];
     accum[h.type] = {
-      deleted: h.deleted,
-      created: h.created,
-      updated: h.updated,
+      deleted: (previous?.deleted || 0) + (h.deleted || 0),
+      created: (previous?.created || 0) + (h.created || 0),
+      updated: (previous?.updated || 0) + (h.updated || 0),
     };
     return accum;
   }, {});

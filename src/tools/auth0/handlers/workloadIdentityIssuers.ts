@@ -44,6 +44,10 @@ export const schema = {
   },
 };
 
+// The issuers handler and its cleanup handler preview the same assets; sharing the result keeps the
+// diff log from repeating every entry.
+const previews = new WeakMap<Assets, Promise<CalculatedChanges>>();
+
 const notAvailableMessage =
   'Workload identity issuers are not available on this tenant. This Early Access feature must be enabled on the tenant.';
 
@@ -117,7 +121,19 @@ export default class WorkloadIdentityIssuersHandler extends DefaultHandler {
       return { del: [], create: [], conflicts: [], update: [] };
     }
 
-    return super.dryRunChanges(assets);
+    return this.previewChanges(assets);
+  }
+
+  protected previewChanges(assets: Assets): Promise<CalculatedChanges> {
+    let preview = previews.get(assets);
+    if (!preview) {
+      preview = DefaultHandler.prototype.dryRunChanges.call(
+        this,
+        assets
+      ) as Promise<CalculatedChanges>;
+      previews.set(assets, preview);
+    }
+    return preview;
   }
 
   // Creates and updates run before clients so a client can reference the issuer. Deletes run after

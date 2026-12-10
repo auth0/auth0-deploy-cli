@@ -969,13 +969,15 @@ export default class ClientHandler extends DefaultAPIHandler {
       );
     }
 
-    await resolveWorkloadFederationIssuers(this.client, clients, { requireMatch: true });
+    // Excluded clients are never written, so they must not fail the import
+    const filterClients = this.getManagedClientFilter(assets);
+    await resolveWorkloadFederationIssuers(this.client, filterClients(clients), {
+      requireMatch: true,
+    });
     assets.clients = await this.sanitizeMapClientReferences(this.client, clients);
 
     const { del, update, create, conflicts } = await this.calcChanges(assets);
-    await this.assertWorkloadFederationNotAddedToExisting(update);
-
-    const filterClients = this.getManagedClientFilter(assets);
+    await this.assertWorkloadFederationNotAddedToExisting(filterClients(update as Client[]));
 
     // Sanitize client fields
     const sanitizeClientFields = (list: Client[]): Client[] => {
@@ -998,7 +1000,8 @@ export default class ClientHandler extends DefaultAPIHandler {
         }
 
         // Strip client_authentication_methods — the clientAuthCredentials handler (order 70)
-        // owns this field entirely. Auth0 rejects credential objects with name/credential_type in PATCH.
+        // owns this field, except workload_federation, which is sent with the client (below).
+        // Auth0 rejects credential objects with name/credential_type in PATCH.
         // Strip token_endpoint_auth_method only when client_authentication_methods is present in config:
         // Auth0 rejects it in PATCH while a client has active credentials. For these clients the
         // clientAuthCredentials handler (order 70) owns token_endpoint_auth_method too.
@@ -1008,11 +1011,15 @@ export default class ClientHandler extends DefaultAPIHandler {
           delete item.token_endpoint_auth_method;
         }
         // workload_federation has no credentials and can only be set when the client is created,
-        // so it is sent with the client instead.
+        // so it is sent with the client instead. The API rejects empty or null rules; omitting
+        // them is what clears them.
         const workloadFederation = item.client_authentication_methods?.workload_federation;
         delete item.client_authentication_methods;
         if (workloadFederation) {
-          item.client_authentication_methods = { workload_federation: workloadFederation };
+          const { rules, ...withoutRules } = workloadFederation;
+          item.client_authentication_methods = {
+            workload_federation: rules?.length ? workloadFederation : withoutRules,
+          };
         }
 
         // token_vault_privileged_access requires tenant-specific credential ids that

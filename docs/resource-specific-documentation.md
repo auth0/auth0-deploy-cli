@@ -596,6 +596,8 @@ Issuers are matched by their `issuer` URL, which is unique per tenant. Changing 
 - `display_name` (string, optional): Human-readable name.
 - `mappings` (array, optional): Claim mappings, each with a `source_claim` from the incoming token and the `target_claim` that client rules refer to. When no mapping targets `subject`, the Management API adds a `sub` to `subject` mapping.
 
+When updating an issuer, leaving out `display_name` or `mappings` keeps the current value, and `display_name: null` clears the name. A `mappings` list with no `subject` target shows as an update in `--dry-run`, because the Management API adds the `sub` to `subject` mapping and the stored list then differs from yours; include that mapping to avoid it.
+
 On a tenant where the feature is not enabled, an export leaves `workloadIdentityIssuers` out, and an import skips it with a warning. The default `--dry-run` view hides that warning; set `AUTH0_DEBUG=true` to see it.
 
 Issuers are deployed before clients, so a client can reference an issuer created in the same deploy. Issuers removed from the configuration are deleted after clients, when `AUTH0_ALLOW_DELETE` is enabled, because the Management API refuses to delete an issuer that a client still uses. To delete every issuer, set `workloadIdentityIssuers: []`.
@@ -611,7 +613,9 @@ The Management API fixes the shape of these clients. It rejects unsupported prop
 
 A client that uses the method cannot be created without it, so on a tenant where the feature is not enabled, or when its `issuer_id` matches no issuer, the import and `--dry-run` fail with an error instead of creating an ordinary client. A `--dry-run` does not report an unknown `issuer_id`, because the issuer may be created by the same configuration.
 
-The method can only be set when a client is created, and the authentication method of a client cannot be changed afterwards. The Deploy CLI fails the import, before any client is written, if the configuration sets `workload_federation` on an existing client without it; `--dry-run` reports the same error. On an existing Workload Federation client, `issuer_id` and `rules` can be changed. Both are replaced as a whole, so to clear the rules, keep `issuer_id` and remove `rules`. A client that leaves out `client_authentication_methods` keeps its method.
+The method can only be set when a client is created, and the authentication method of a client cannot be changed afterwards. The Deploy CLI fails the import, before any client is written, if the configuration sets `workload_federation` on an existing client without it; `--dry-run` reports the same error. On an existing Workload Federation client, `issuer_id` and `rules` can be changed. Both are replaced as a whole, so to clear the rules, keep `issuer_id` and remove `rules`. A client that leaves out `client_authentication_methods` keeps its method. `--dry-run` does not preview the removal of `rules`; the import clears them. Clients listed in `AUTH0_EXCLUDED_CLIENTS` are not checked or written.
+
+An export writes the issuer of a client as its URL, also when `workloadIdentityIssuers` is excluded from that export. If the issuers cannot be read, the issuer id is exported as it is, with a warning, and it is not portable to another tenant.
 
 **YAML Example**
 
