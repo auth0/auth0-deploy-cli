@@ -8,6 +8,14 @@ import Context from '../../../src/context/yaml';
 import handler from '../../../src/context/yaml/handlers/workloadIdentityIssuers';
 import { cleanThenMkdir, testDataDir, mockMgmtClient, mockPagedData } from '../../utils';
 import { Config } from '../../../src/types';
+import Auth0 from '../../../src/tools/auth0';
+
+// AUTH0_EXCLUDED listing every handler type but the given ones (it cannot be combined with
+// AUTH0_INCLUDED_ONLY), so the dump does not run the handlers the mock does not serve.
+const excludeAllBut = (keep: string[]): string[] =>
+  new Auth0(mockMgmtClient() as any, {} as any, () => undefined).handlers
+    .map((h) => h.type)
+    .filter((type) => !keep.includes(type));
 
 describe('#YAML context workloadIdentityIssuers', () => {
   it('should process workloadIdentityIssuers', async () => {
@@ -113,14 +121,7 @@ describe('#YAML context workloadIdentityIssuers', () => {
   });
   [
     ['AUTH0_INCLUDED_ONLY without the issuers', { AUTH0_INCLUDED_ONLY: ['clients'] }],
-    [
-      'AUTH0_EXCLUDED with the issuers',
-      {
-        // INCLUDED_ONLY only keeps the other handlers out of the way
-        AUTH0_EXCLUDED: ['workloadIdentityIssuers'],
-        AUTH0_INCLUDED_ONLY: ['clients', 'workloadIdentityIssuers'],
-      },
-    ],
+    ['AUTH0_EXCLUDED with the issuers', { AUTH0_EXCLUDED: excludeAllBut(['clients']) }],
   ].forEach(([label, extraConfig]) => {
     it(`should export the issuer of a client by URL with ${label}`, async () => {
       const dir = path.join(testDataDir, 'yaml', 'workloadIdentityIssuers-not-exported');
