@@ -581,6 +581,95 @@ clients:
 }
 ```
 
+## Workload Federation
+
+Workload Federation lets a workload, such as a CI job, authenticate as an Auth0 client with a token from an external identity provider instead of a client secret. It has two parts: workload identity issuers, which describe the identity providers you trust, and clients that use the `workload_federation` authentication method.
+
+> ⚠️ **NOTE:** This is an Early Access feature that must be enabled on the tenant. The Deploy CLI application also needs the `create`, `read`, `update` and `delete` `workload_identity_issuers` scopes, and the `create:client_credentials` and `update:client_credentials` scopes to set the method on a client. Without the issuer scopes an export warns about the missing scope and leaves `workloadIdentityIssuers` out.
+
+### Workload identity issuers
+
+Issuers are matched by their `issuer` URL, which is unique per tenant. Changing the `issuer` URL in the configuration creates a new issuer instead of renaming the existing one. Issuer ids and timestamps are never exported.
+
+- `issuer` (string): HTTPS URL that identifies the issuer.
+- `jwks_uri` (string): HTTPS URL of the keys the issuer publishes.
+- `display_name` (string, optional): Human-readable name.
+- `mappings` (array, optional): Claim mappings, each with a `source_claim` from the incoming token and the `target_claim` that client rules refer to. When no mapping targets `subject`, the Management API adds a `sub` to `subject` mapping.
+
+When updating an issuer, leaving out `display_name` or `mappings` keeps the current value, and `display_name: null` clears the name. A `mappings` list with no `subject` target shows as an update in `--dry-run`, because the Management API adds the `sub` to `subject` mapping and the stored list then differs from yours; include that mapping to avoid it.
+
+On a tenant where the feature is not enabled, an export leaves `workloadIdentityIssuers` out, and an import skips it with a warning. The default `--dry-run` view hides that warning; set `AUTH0_DEBUG=true` to see it.
+
+Issuers are deployed before clients, so a client can reference an issuer created in the same deploy. Issuers removed from the configuration are deleted after clients, when `AUTH0_ALLOW_DELETE` is enabled, because the Management API refuses to delete an issuer that a client still uses. To delete every issuer, set `workloadIdentityIssuers: []`.
+
+### Clients using Workload Federation
+
+Set the method with `client_authentication_methods.workload_federation`. The issuer is written by its `issuer` URL in the `issuer_id` field, and the Deploy CLI resolves it to the id on import.
+
+- `issuer_id` (string): The `issuer` URL of the workload identity issuer the client trusts.
+- `rules` (array, optional): Rules a token must match, each with a `claim` that the issuer maps (a `target_claim`) and a `pattern`, either an exact value or a prefix ending in `*`. Every rule must match, and a claim can be used by one rule only.
+
+The Management API fixes the shape of these clients. It rejects unsupported properties even when empty, such as `callbacks: []`, and rejects `client_id`, `client_secret` and `token_endpoint_auth_method`. A client read back from the tenant has none of them, so an exported client can be deployed as it is.
+
+A client that uses the method cannot be created without it, so on a tenant where the feature is not enabled, or when its `issuer_id` matches no issuer, the import and `--dry-run` fail with an error instead of creating an ordinary client. A `--dry-run` does not report an unknown `issuer_id`, because the issuer may be created by the same configuration.
+
+The method can only be set when a client is created, and the authentication method of a client cannot be changed afterwards. The Deploy CLI fails the import, before any client is written, if the configuration sets `workload_federation` on an existing client without it; `--dry-run` reports the same error. On an existing Workload Federation client, `issuer_id` and `rules` can be changed. Both are replaced as a whole, so to clear the rules, keep `issuer_id` and remove `rules`. A client that leaves out `client_authentication_methods` keeps its method. `--dry-run` does not preview the removal of `rules`; the import clears them. Clients listed in `AUTH0_EXCLUDED_CLIENTS` are not checked or written.
+
+An export writes the issuer of a client as its URL, also when `workloadIdentityIssuers` is excluded from that export. If the issuers cannot be read, the issuer id is exported as it is, with a warning, and it is not portable to another tenant.
+
+**YAML Example**
+
+```yaml
+workloadIdentityIssuers:
+  - display_name: GitHub Actions
+    issuer: https://token.actions.githubusercontent.com
+    jwks_uri: https://token.actions.githubusercontent.com/.well-known/jwks
+    mappings:
+      - source_claim: sub
+        target_claim: subject
+      - source_claim: repository
+        target_claim: repository
+
+clients:
+  - name: My Workload
+    client_authentication_methods:
+      workload_federation:
+        issuer_id: https://token.actions.githubusercontent.com
+        rules:
+          - claim: repository
+            pattern: acme/*
+```
+
+**Directory Example**
+
+`workload-identity-issuers/token.actions.githubusercontent.com.json`
+
+```json
+{
+  "display_name": "GitHub Actions",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "jwks_uri": "https://token.actions.githubusercontent.com/.well-known/jwks",
+  "mappings": [
+    { "source_claim": "sub", "target_claim": "subject" },
+    { "source_claim": "repository", "target_claim": "repository" }
+  ]
+}
+```
+
+`clients/My Workload.json`
+
+```json
+{
+  "name": "My Workload",
+  "client_authentication_methods": {
+    "workload_federation": {
+      "issuer_id": "https://token.actions.githubusercontent.com",
+      "rules": [{ "claim": "repository", "pattern": "acme/*" }]
+    }
+  }
+}
+```
+
 ## Databases
 
 When managing database connections, the values of `options.customScripts` point to specific javascript files relative to

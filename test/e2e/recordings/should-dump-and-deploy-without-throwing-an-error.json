@@ -86,7 +86,7 @@
                         }
                     ],
                     "created_at": "2022-07-25T15:46:20.000Z",
-                    "updated_at": "2026-11-16T17:48:22.200Z",
+                    "updated_at": "2026-12-10T12:14:28.612Z",
                     "client_id": "Isi93ibGHIGwmdYjsLwTOn7Gu7nwxU3V",
                     "client_secret": "[REDACTED]",
                     "custom_login_page_on": true
@@ -157,6 +157,7 @@
             },
             "resource_parameter_profile": "audience",
             "client_id_metadata_document_supported": false,
+            "client_id_metadata_document_dynamic_registration_supported": false,
             "session_cookie": {
                 "mode": "non-persistent"
             },
@@ -164,8 +165,7 @@
                 "22",
                 "18",
                 "12"
-            ],
-            "client_id_metadata_document_dynamic_registration_supported": false
+            ]
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -1322,6 +1322,18 @@
                         {
                             "value": "delete:client_profiles",
                             "description": "Delete Client Profiles"
+                        },
+                        {
+                            "value": "read:organization_templates",
+                            "description": "Read Organization Templates"
+                        },
+                        {
+                            "value": "create:organization_templates",
+                            "description": "Create Organization Templates"
+                        },
+                        {
+                            "value": "update:organization_templates",
+                            "description": "Update Organization Templates"
                         }
                     ],
                     "is_system": true
@@ -1397,7 +1409,11 @@
                         "authorization_code",
                         "refresh_token"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 },
                 {
                     "tenant": "auth0-deploy-cli-e2e",
@@ -1427,9 +1443,9 @@
                             "subject": "deprecated"
                         }
                     ],
-                    "created_at": "2026-11-16T17:49:02.254Z",
-                    "updated_at": "2026-11-16T17:49:02.254Z",
-                    "client_id": "4ERouGCekNwr2cyHlGV0nm5mYo7aj4XH",
+                    "created_at": "2026-12-10T12:15:17.841Z",
+                    "updated_at": "2026-12-10T12:15:17.841Z",
+                    "client_id": "Q43Jo3OoVYxgazsHvnLg0NqTCl9JZJwO",
                     "callback_url_template": false,
                     "client_secret": "[REDACTED]",
                     "jwt_configuration": {
@@ -1443,7 +1459,11 @@
                         "refresh_token",
                         "client_credentials"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 }
             ]
         },
@@ -1459,7 +1479,7 @@
         "response": {
             "connections": [
                 {
-                    "id": "con_Em3sSBeIWa2bJojU",
+                    "id": "con_fXqkdj5MqgowYsJI",
                     "options": {
                         "mfa": {
                             "active": true,
@@ -1519,13 +1539,13 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/connections/con_Em3sSBeIWa2bJojU/clients?take=100",
+        "path": "/api/v2/connections/con_fXqkdj5MqgowYsJI/clients?take=100",
         "body": "",
         "status": 200,
         "response": {
             "clients": [
                 {
-                    "client_id": "4ERouGCekNwr2cyHlGV0nm5mYo7aj4XH"
+                    "client_id": "Q43Jo3OoVYxgazsHvnLg0NqTCl9JZJwO"
                 },
                 {
                     "client_id": "Vp0gMRF8PtMzekil38qWoj4Fjw2VjRZE"
@@ -1559,7 +1579,7 @@
         "response": {
             "connections": [
                 {
-                    "id": "con_Em3sSBeIWa2bJojU",
+                    "id": "con_fXqkdj5MqgowYsJI",
                     "options": {
                         "mfa": {
                             "active": true,
@@ -1664,6 +1684,7 @@
             },
             "resource_parameter_profile": "audience",
             "client_id_metadata_document_supported": false,
+            "client_id_metadata_document_dynamic_registration_supported": false,
             "session_cookie": {
                 "mode": "non-persistent"
             },
@@ -1671,8 +1692,7 @@
                 "22",
                 "18",
                 "12"
-            ],
-            "client_id_metadata_document_dynamic_registration_supported": false
+            ]
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -1688,6 +1708,21 @@
             "credentials": {},
             "default_from_address": "auth0-user@auth0.com",
             "enabled": false
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/email-templates/verify_email_by_code",
+        "body": "",
+        "status": 404,
+        "response": {
+            "statusCode": 404,
+            "error": "Not Found",
+            "message": "The template does not exist.",
+            "errorCode": "inexistent_email_template"
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -1713,37 +1748,22 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/email-templates/verify_email_by_code",
-        "body": "",
-        "status": 404,
-        "response": {
-            "statusCode": 404,
-            "error": "Not Found",
-            "message": "The template does not exist.",
-            "errorCode": "inexistent_email_template"
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "GET",
-        "path": "/api/v2/email-templates/enrollment_email",
-        "body": "",
-        "status": 404,
-        "response": {
-            "statusCode": 404,
-            "error": "Not Found",
-            "message": "The template does not exist.",
-            "errorCode": "inexistent_email_template"
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "GET",
         "path": "/api/v2/email-templates/reset_email_by_code",
+        "body": "",
+        "status": 404,
+        "response": {
+            "statusCode": 404,
+            "error": "Not Found",
+            "message": "The template does not exist.",
+            "errorCode": "inexistent_email_template"
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/email-templates/reset_email",
         "body": "",
         "status": 404,
         "response": {
@@ -1773,7 +1793,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/email-templates/change_password",
+        "path": "/api/v2/email-templates/async_approval",
         "body": "",
         "status": 404,
         "response": {
@@ -1788,7 +1808,52 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/email-templates/mfa_oob_code",
+        "path": "/api/v2/email-templates/stolen_credentials",
+        "body": "",
+        "status": 404,
+        "response": {
+            "statusCode": 404,
+            "error": "Not Found",
+            "message": "The template does not exist.",
+            "errorCode": "inexistent_email_template"
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/email-templates/enrollment_email",
+        "body": "",
+        "status": 404,
+        "response": {
+            "statusCode": 404,
+            "error": "Not Found",
+            "message": "The template does not exist.",
+            "errorCode": "inexistent_email_template"
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/email-templates/password_reset",
+        "body": "",
+        "status": 404,
+        "response": {
+            "statusCode": 404,
+            "error": "Not Found",
+            "message": "The template does not exist.",
+            "errorCode": "inexistent_email_template"
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/email-templates/user_invitation",
         "body": "",
         "status": 404,
         "response": {
@@ -1822,7 +1887,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/email-templates/password_reset",
+        "path": "/api/v2/email-templates/mfa_oob_code",
         "body": "",
         "status": 404,
         "response": {
@@ -1837,52 +1902,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/email-templates/async_approval",
-        "body": "",
-        "status": 404,
-        "response": {
-            "statusCode": 404,
-            "error": "Not Found",
-            "message": "The template does not exist.",
-            "errorCode": "inexistent_email_template"
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "GET",
-        "path": "/api/v2/email-templates/reset_email",
-        "body": "",
-        "status": 404,
-        "response": {
-            "statusCode": 404,
-            "error": "Not Found",
-            "message": "The template does not exist.",
-            "errorCode": "inexistent_email_template"
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "GET",
-        "path": "/api/v2/email-templates/user_invitation",
-        "body": "",
-        "status": 404,
-        "response": {
-            "statusCode": 404,
-            "error": "Not Found",
-            "message": "The template does not exist.",
-            "errorCode": "inexistent_email_template"
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "GET",
-        "path": "/api/v2/email-templates/stolen_credentials",
+        "path": "/api/v2/email-templates/change_password",
         "body": "",
         "status": 404,
         "response": {
@@ -2331,7 +2351,8 @@
             "roles": [],
             "start": 0,
             "limit": 100,
-            "total": 0
+            "total": 0,
+            "total_is_capped": false
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -2385,7 +2406,7 @@
                     },
                     "credentials": null,
                     "created_at": "2025-12-09T12:24:00.604Z",
-                    "updated_at": "2026-10-14T13:30:12.910Z"
+                    "updated_at": "2026-11-16T17:51:20.548Z"
                 }
             ]
         },
@@ -2407,7 +2428,7 @@
                     "type": "change_password",
                     "disabled": false,
                     "created_at": "2025-12-09T12:26:20.243Z",
-                    "updated_at": "2026-10-14T13:30:14.948Z",
+                    "updated_at": "2026-11-16T17:51:22.254Z",
                     "content": {
                         "syntax": "liquid",
                         "body": {
@@ -2423,7 +2444,7 @@
                     "type": "otp_enroll",
                     "disabled": false,
                     "created_at": "2025-12-09T12:26:25.327Z",
-                    "updated_at": "2026-10-14T13:30:14.947Z",
+                    "updated_at": "2026-11-16T17:51:22.269Z",
                     "content": {
                         "syntax": "liquid",
                         "body": {
@@ -2439,7 +2460,7 @@
                     "type": "otp_verify",
                     "disabled": false,
                     "created_at": "2025-12-09T12:26:30.547Z",
-                    "updated_at": "2026-10-14T13:30:15.026Z",
+                    "updated_at": "2026-11-16T17:51:22.389Z",
                     "content": {
                         "syntax": "liquid",
                         "body": {
@@ -2455,7 +2476,7 @@
                     "type": "blocked_account",
                     "disabled": false,
                     "created_at": "2025-12-09T12:22:47.683Z",
-                    "updated_at": "2026-10-14T13:30:15.297Z",
+                    "updated_at": "2026-11-16T17:51:22.603Z",
                     "content": {
                         "syntax": "liquid",
                         "body": {
@@ -2544,6 +2565,7 @@
             },
             "resource_parameter_profile": "audience",
             "client_id_metadata_document_supported": false,
+            "client_id_metadata_document_dynamic_registration_supported": false,
             "session_cookie": {
                 "mode": "non-persistent"
             },
@@ -2551,8 +2573,7 @@
                 "22",
                 "18",
                 "12"
-            ],
-            "client_id_metadata_document_dynamic_registration_supported": false
+            ]
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -2590,6 +2611,16 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
+        "path": "/api/v2/prompts/signup/custom-text/en",
+        "body": "",
+        "status": 200,
+        "response": {},
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
         "path": "/api/v2/prompts/login-email-verification/custom-text/en",
         "body": "",
         "status": 200,
@@ -2610,7 +2641,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/prompts/signup/custom-text/en",
+        "path": "/api/v2/prompts/signup-id/custom-text/en",
         "body": "",
         "status": 200,
         "response": {},
@@ -2630,27 +2661,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/prompts/signup-id/custom-text/en",
-        "body": "",
-        "status": 200,
-        "response": {},
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "GET",
         "path": "/api/v2/prompts/phone-identifier-enrollment/custom-text/en",
-        "body": "",
-        "status": 200,
-        "response": {},
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "GET",
-        "path": "/api/v2/prompts/phone-identifier-challenge/custom-text/en",
         "body": "",
         "status": 200,
         "response": {},
@@ -2670,6 +2681,16 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
+        "path": "/api/v2/prompts/phone-identifier-challenge/custom-text/en",
+        "body": "",
+        "status": 200,
+        "response": {},
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
         "path": "/api/v2/prompts/reset-password/custom-text/en",
         "body": "",
         "status": 200,
@@ -2680,7 +2701,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/prompts/custom-form/custom-text/en",
+        "path": "/api/v2/prompts/consent/custom-text/en",
         "body": "",
         "status": 200,
         "response": {},
@@ -2690,7 +2711,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/prompts/consent/custom-text/en",
+        "path": "/api/v2/prompts/custom-form/custom-text/en",
         "body": "",
         "status": 200,
         "response": {},
@@ -2750,7 +2771,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/prompts/mfa-phone/custom-text/en",
+        "path": "/api/v2/prompts/mfa-sms/custom-text/en",
         "body": "",
         "status": 200,
         "response": {},
@@ -2770,7 +2791,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/prompts/mfa-sms/custom-text/en",
+        "path": "/api/v2/prompts/mfa-phone/custom-text/en",
         "body": "",
         "status": 200,
         "response": {},
@@ -2800,7 +2821,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/prompts/mfa/custom-text/en",
+        "path": "/api/v2/prompts/status/custom-text/en",
         "body": "",
         "status": 200,
         "response": {},
@@ -2810,7 +2831,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/prompts/status/custom-text/en",
+        "path": "/api/v2/prompts/mfa/custom-text/en",
         "body": "",
         "status": 200,
         "response": {},
@@ -2830,7 +2851,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/prompts/email-verification/custom-text/en",
+        "path": "/api/v2/prompts/organizations/custom-text/en",
         "body": "",
         "status": 200,
         "response": {},
@@ -2850,7 +2871,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/prompts/organizations/custom-text/en",
+        "path": "/api/v2/prompts/email-verification/custom-text/en",
         "body": "",
         "status": 200,
         "response": {},
@@ -2910,16 +2931,6 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/prompts/login/partials",
-        "body": "",
-        "status": 200,
-        "response": {},
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "GET",
         "path": "/api/v2/prompts/login-id/partials",
         "body": "",
         "status": 200,
@@ -2931,6 +2942,16 @@
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
         "path": "/api/v2/prompts/login-password/partials",
+        "body": "",
+        "status": 200,
+        "response": {},
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/prompts/login/partials",
         "body": "",
         "status": 200,
         "response": {},
@@ -2960,7 +2981,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/prompts/signup-id/partials",
+        "path": "/api/v2/prompts/signup-password/partials",
         "body": "",
         "status": 200,
         "response": {},
@@ -2970,7 +2991,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/prompts/signup-password/partials",
+        "path": "/api/v2/prompts/signup-id/partials",
         "body": "",
         "status": 200,
         "response": {},
@@ -3040,17 +3061,6 @@
             "triggers": [
                 {
                     "id": "post-login",
-                    "version": "v1",
-                    "status": "DEPRECATED",
-                    "runtimes": [
-                        "node22"
-                    ],
-                    "default_runtime": "node12",
-                    "binding_policy": "trigger-bound",
-                    "compatible_triggers": []
-                },
-                {
-                    "id": "post-login",
                     "version": "v3",
                     "status": "CURRENT",
                     "runtimes": [
@@ -3079,14 +3089,13 @@
                     "compatible_triggers": []
                 },
                 {
-                    "id": "credentials-exchange",
-                    "version": "v2",
-                    "status": "CURRENT",
+                    "id": "post-login",
+                    "version": "v1",
+                    "status": "DEPRECATED",
                     "runtimes": [
-                        "node18-actions",
                         "node22"
                     ],
-                    "default_runtime": "node22",
+                    "default_runtime": "node12",
                     "binding_policy": "trigger-bound",
                     "compatible_triggers": []
                 },
@@ -3102,13 +3111,14 @@
                     "compatible_triggers": []
                 },
                 {
-                    "id": "pre-user-registration",
-                    "version": "v1",
-                    "status": "DEPRECATED",
+                    "id": "credentials-exchange",
+                    "version": "v2",
+                    "status": "CURRENT",
                     "runtimes": [
+                        "node18-actions",
                         "node22"
                     ],
-                    "default_runtime": "node12",
+                    "default_runtime": "node22",
                     "binding_policy": "trigger-bound",
                     "compatible_triggers": []
                 },
@@ -3121,6 +3131,28 @@
                         "node22"
                     ],
                     "default_runtime": "node22",
+                    "binding_policy": "trigger-bound",
+                    "compatible_triggers": []
+                },
+                {
+                    "id": "pre-user-registration",
+                    "version": "v1",
+                    "status": "DEPRECATED",
+                    "runtimes": [
+                        "node22"
+                    ],
+                    "default_runtime": "node12",
+                    "binding_policy": "trigger-bound",
+                    "compatible_triggers": []
+                },
+                {
+                    "id": "post-user-registration",
+                    "version": "v1",
+                    "status": "DEPRECATED",
+                    "runtimes": [
+                        "node22"
+                    ],
+                    "default_runtime": "node12",
                     "binding_policy": "trigger-bound",
                     "compatible_triggers": []
                 },
@@ -3137,28 +3169,6 @@
                     "compatible_triggers": []
                 },
                 {
-                    "id": "post-user-registration",
-                    "version": "v1",
-                    "status": "DEPRECATED",
-                    "runtimes": [
-                        "node22"
-                    ],
-                    "default_runtime": "node12",
-                    "binding_policy": "trigger-bound",
-                    "compatible_triggers": []
-                },
-                {
-                    "id": "post-change-password",
-                    "version": "v1",
-                    "status": "DEPRECATED",
-                    "runtimes": [
-                        "node22"
-                    ],
-                    "default_runtime": "node12",
-                    "binding_policy": "trigger-bound",
-                    "compatible_triggers": []
-                },
-                {
                     "id": "post-change-password",
                     "version": "v2",
                     "status": "CURRENT",
@@ -3167,6 +3177,17 @@
                         "node22"
                     ],
                     "default_runtime": "node22",
+                    "binding_policy": "trigger-bound",
+                    "compatible_triggers": []
+                },
+                {
+                    "id": "post-change-password",
+                    "version": "v1",
+                    "status": "DEPRECATED",
+                    "runtimes": [
+                        "node22"
+                    ],
+                    "default_runtime": "node12",
                     "binding_policy": "trigger-bound",
                     "compatible_triggers": []
                 },
@@ -3451,6 +3472,18 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
+        "path": "/api/v2/organizations?include_totals=true&take=50",
+        "body": "",
+        "status": 200,
+        "response": {
+            "organizations": []
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
         "path": "/api/v2/clients?page=0&per_page=100&include_totals=true",
         "body": "",
         "status": 200,
@@ -3514,7 +3547,11 @@
                         "authorization_code",
                         "refresh_token"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 },
                 {
                     "tenant": "auth0-deploy-cli-e2e",
@@ -3544,9 +3581,9 @@
                             "subject": "deprecated"
                         }
                     ],
-                    "created_at": "2026-11-16T17:49:02.254Z",
-                    "updated_at": "2026-11-16T17:49:02.254Z",
-                    "client_id": "4ERouGCekNwr2cyHlGV0nm5mYo7aj4XH",
+                    "created_at": "2026-12-10T12:15:17.841Z",
+                    "updated_at": "2026-12-10T12:15:17.841Z",
+                    "client_id": "Q43Jo3OoVYxgazsHvnLg0NqTCl9JZJwO",
                     "callback_url_template": false,
                     "client_secret": "[REDACTED]",
                     "jwt_configuration": {
@@ -3560,7 +3597,11 @@
                         "refresh_token",
                         "client_credentials"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 },
                 {
                     "tenant": "auth0-deploy-cli-e2e",
@@ -3598,24 +3639,12 @@
                         }
                     ],
                     "created_at": "2022-07-25T15:46:20.000Z",
-                    "updated_at": "2026-11-16T17:48:22.200Z",
+                    "updated_at": "2026-12-10T12:14:28.612Z",
                     "client_id": "Isi93ibGHIGwmdYjsLwTOn7Gu7nwxU3V",
                     "client_secret": "[REDACTED]",
                     "custom_login_page_on": true
                 }
             ]
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "GET",
-        "path": "/api/v2/organizations?include_totals=true&take=50",
-        "body": "",
-        "status": 200,
-        "response": {
-            "organizations": []
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -3820,6 +3849,21 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
+        "path": "/api/v2/flows?page=0&per_page=100&include_totals=true",
+        "body": "",
+        "status": 200,
+        "response": {
+            "limit": 100,
+            "start": 0,
+            "total": 0,
+            "flows": []
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
         "path": "/api/v2/forms?page=0&per_page=100&include_totals=true",
         "body": "",
         "status": 200,
@@ -3833,24 +3877,9 @@
                     "name": "Blank-form",
                     "flow_count": 0,
                     "created_at": "2024-11-26T11:58:18.187Z",
-                    "updated_at": "2026-11-16T17:48:57.079Z"
+                    "updated_at": "2026-12-10T12:15:12.298Z"
                 }
             ]
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "GET",
-        "path": "/api/v2/flows?page=0&per_page=100&include_totals=true",
-        "body": "",
-        "status": 200,
-        "response": {
-            "limit": 100,
-            "start": 0,
-            "total": 0,
-            "flows": []
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -3919,22 +3948,7 @@
                 }
             },
             "created_at": "2024-11-26T11:58:18.187Z",
-            "updated_at": "2026-11-16T17:48:57.079Z"
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "GET",
-        "path": "/api/v2/flows?page=0&per_page=100&include_totals=true",
-        "body": "",
-        "status": 200,
-        "response": {
-            "limit": 100,
-            "start": 0,
-            "total": 0,
-            "flows": []
+            "updated_at": "2026-12-10T12:15:12.298Z"
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -3950,6 +3964,21 @@
             "start": 0,
             "total": 0,
             "connections": []
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/flows?page=0&per_page=100&include_totals=true",
+        "body": "",
+        "status": 200,
+        "response": {
+            "limit": 100,
+            "start": 0,
+            "total": 0,
+            "flows": []
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -3998,7 +4027,7 @@
                         "okta"
                     ],
                     "created_at": "2024-11-26T11:58:18.962Z",
-                    "updated_at": "2026-11-16T17:48:38.763Z",
+                    "updated_at": "2026-12-10T12:14:45.845Z",
                     "branding": {
                         "colors": {
                             "primary": "#19aecc"
@@ -4065,7 +4094,7 @@
                         }
                     },
                     "created_at": "2026-01-29T08:17:51.522Z",
-                    "updated_at": "2026-11-16T17:48:39.798Z",
+                    "updated_at": "2026-12-10T12:14:46.963Z",
                     "id": "acl_5EgHsY1h2Apnv4cvsM6Q9J"
                 }
             ]
@@ -4231,7 +4260,7 @@
                         }
                     ],
                     "created_at": "2026-06-29T10:28:33.962Z",
-                    "updated_at": "2026-11-16T17:48:53.333Z",
+                    "updated_at": "2026-12-10T12:15:08.479Z",
                     "destination": {
                         "type": "webhook",
                         "configuration": {
@@ -4330,6 +4359,21 @@
             "statusCode": 403,
             "error": "Forbidden",
             "message": "Insufficient scope, expected any of: read:portals",
+            "errorCode": "insufficient_scope"
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/workload-identity-issuers?take=50",
+        "body": "",
+        "status": 403,
+        "response": {
+            "statusCode": 403,
+            "error": "Forbidden",
+            "message": "Insufficient scope, expected any of: read:workload_identity_issuers",
             "errorCode": "insufficient_scope"
         },
         "rawHeaders": [],
@@ -4457,7 +4501,7 @@
                         }
                     ],
                     "created_at": "2022-07-25T15:46:20.000Z",
-                    "updated_at": "2026-11-16T17:48:22.200Z",
+                    "updated_at": "2026-12-10T12:14:28.612Z",
                     "client_id": "Isi93ibGHIGwmdYjsLwTOn7Gu7nwxU3V",
                     "client_secret": "[REDACTED]",
                     "custom_login_page_on": true
@@ -4512,7 +4556,7 @@
                 }
             ],
             "created_at": "2022-07-25T15:46:20.000Z",
-            "updated_at": "2026-11-16T17:51:08.034Z",
+            "updated_at": "2026-12-10T12:17:07.843Z",
             "client_id": "Isi93ibGHIGwmdYjsLwTOn7Gu7nwxU3V",
             "client_secret": "[REDACTED]",
             "custom_login_page_on": true
@@ -4598,6 +4642,7 @@
             },
             "resource_parameter_profile": "audience",
             "client_id_metadata_document_supported": false,
+            "client_id_metadata_document_dynamic_registration_supported": false,
             "session_cookie": {
                 "mode": "non-persistent"
             }
@@ -5757,6 +5802,18 @@
                         {
                             "value": "delete:client_profiles",
                             "description": "Delete Client Profiles"
+                        },
+                        {
+                            "value": "read:organization_templates",
+                            "description": "Read Organization Templates"
+                        },
+                        {
+                            "value": "create:organization_templates",
+                            "description": "Create Organization Templates"
+                        },
+                        {
+                            "value": "update:organization_templates",
+                            "description": "Update Organization Templates"
                         }
                     ],
                     "is_system": true
@@ -5832,7 +5889,11 @@
                         "authorization_code",
                         "refresh_token"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 },
                 {
                     "tenant": "auth0-deploy-cli-e2e",
@@ -5862,9 +5923,9 @@
                             "subject": "deprecated"
                         }
                     ],
-                    "created_at": "2026-11-16T17:49:02.254Z",
-                    "updated_at": "2026-11-16T17:49:02.254Z",
-                    "client_id": "4ERouGCekNwr2cyHlGV0nm5mYo7aj4XH",
+                    "created_at": "2026-12-10T12:15:17.841Z",
+                    "updated_at": "2026-12-10T12:15:17.841Z",
+                    "client_id": "Q43Jo3OoVYxgazsHvnLg0NqTCl9JZJwO",
                     "callback_url_template": false,
                     "client_secret": "[REDACTED]",
                     "jwt_configuration": {
@@ -5878,7 +5939,11 @@
                         "refresh_token",
                         "client_credentials"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 }
             ]
         },
@@ -5888,7 +5953,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "PATCH",
-        "path": "/api/v2/clients/4ERouGCekNwr2cyHlGV0nm5mYo7aj4XH",
+        "path": "/api/v2/clients/Q43Jo3OoVYxgazsHvnLg0NqTCl9JZJwO",
         "body": {
             "name": "Default App",
             "callbacks": [],
@@ -5948,9 +6013,9 @@
                     "subject": "/CN=auth0-deploy-cli-e2e.us.auth0.com"
                 }
             ],
-            "created_at": "2026-11-16T17:49:02.254Z",
-            "updated_at": "2026-11-16T17:51:09.457Z",
-            "client_id": "4ERouGCekNwr2cyHlGV0nm5mYo7aj4XH",
+            "created_at": "2026-12-10T12:15:17.841Z",
+            "updated_at": "2026-12-10T12:17:09.648Z",
+            "client_id": "Q43Jo3OoVYxgazsHvnLg0NqTCl9JZJwO",
             "callback_url_template": false,
             "client_secret": "[REDACTED]",
             "jwt_configuration": {
@@ -5964,7 +6029,11 @@
                 "refresh_token",
                 "client_credentials"
             ],
-            "custom_login_page_on": true
+            "custom_login_page_on": true,
+            "oidc_support": {
+                "is_allowed": true,
+                "allow_all_scopes": true
+            }
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -5986,49 +6055,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "PUT",
-        "path": "/api/v2/guardian/factors/otp",
-        "body": {
-            "enabled": false
-        },
-        "status": 200,
-        "response": {
-            "enabled": false
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "PUT",
-        "path": "/api/v2/guardian/factors/webauthn-roaming",
-        "body": {
-            "enabled": false
-        },
-        "status": 200,
-        "response": {
-            "enabled": false
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "PUT",
         "path": "/api/v2/guardian/factors/webauthn-platform",
-        "body": {
-            "enabled": false
-        },
-        "status": 200,
-        "response": {
-            "enabled": false
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "PUT",
-        "path": "/api/v2/guardian/factors/email",
         "body": {
             "enabled": false
         },
@@ -6057,6 +6084,48 @@
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "PUT",
         "path": "/api/v2/guardian/factors/push-notification",
+        "body": {
+            "enabled": false
+        },
+        "status": 200,
+        "response": {
+            "enabled": false
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "PUT",
+        "path": "/api/v2/guardian/factors/email",
+        "body": {
+            "enabled": false
+        },
+        "status": 200,
+        "response": {
+            "enabled": false
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "PUT",
+        "path": "/api/v2/guardian/factors/otp",
+        "body": {
+            "enabled": false
+        },
+        "status": 200,
+        "response": {
+            "enabled": false
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "PUT",
+        "path": "/api/v2/guardian/factors/webauthn-roaming",
         "body": {
             "enabled": false
         },
@@ -6220,6 +6289,46 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "PATCH",
+        "path": "/api/v2/attack-protection/captcha",
+        "body": {
+            "active_provider_id": "auth_challenge",
+            "auth_challenge": {
+                "fail_open": false
+            }
+        },
+        "status": 200,
+        "response": {
+            "active_provider_id": "auth_challenge",
+            "simple_captcha": {},
+            "auth_challenge": {
+                "fail_open": false
+            },
+            "recaptcha_v2": {
+                "site_key": ""
+            },
+            "recaptcha_enterprise": {
+                "site_key": "",
+                "project_id": ""
+            },
+            "hcaptcha": {
+                "site_key": ""
+            },
+            "friendly_captcha": {
+                "site_key": ""
+            },
+            "arkose": {
+                "site_key": "",
+                "client_subdomain": "client-api",
+                "verify_subdomain": "verify-api",
+                "fail_open": false
+            }
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "PATCH",
         "path": "/api/v2/attack-protection/phone-provider-protection",
         "body": {
             "type": "default"
@@ -6346,39 +6455,13 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "PATCH",
-        "path": "/api/v2/attack-protection/captcha",
+        "path": "/api/v2/risk-assessments/settings",
         "body": {
-            "active_provider_id": "auth_challenge",
-            "auth_challenge": {
-                "fail_open": false
-            }
+            "enabled": false
         },
         "status": 200,
         "response": {
-            "active_provider_id": "auth_challenge",
-            "simple_captcha": {},
-            "auth_challenge": {
-                "fail_open": false
-            },
-            "recaptcha_v2": {
-                "site_key": ""
-            },
-            "recaptcha_enterprise": {
-                "site_key": "",
-                "project_id": ""
-            },
-            "hcaptcha": {
-                "site_key": ""
-            },
-            "friendly_captcha": {
-                "site_key": ""
-            },
-            "arkose": {
-                "site_key": "",
-                "client_subdomain": "client-api",
-                "verify_subdomain": "verify-api",
-                "fail_open": false
-            }
+            "enabled": false
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -6393,20 +6476,6 @@
         "status": 200,
         "response": {
             "remember_for": 30
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "PATCH",
-        "path": "/api/v2/risk-assessments/settings",
-        "body": {
-            "enabled": false
-        },
-        "status": 200,
-        "response": {
-            "enabled": false
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -6479,55 +6548,6 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "PATCH",
-        "path": "/api/v2/user-attribute-profiles/uap_1csDj3sAVu6n5eTzLw6XZg",
-        "body": {
-            "name": "test-user-attribute-profile",
-            "user_attributes": {
-                "email": {
-                    "label": "Email",
-                    "description": "Email of the User",
-                    "auth0_mapping": "email",
-                    "profile_required": true
-                }
-            },
-            "user_id": {
-                "oidc_mapping": "sub",
-                "saml_mapping": [
-                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier",
-                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn",
-                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"
-                ],
-                "scim_mapping": "externalId"
-            }
-        },
-        "status": 200,
-        "response": {
-            "id": "uap_1csDj3sAVu6n5eTzLw6XZg",
-            "name": "test-user-attribute-profile",
-            "user_id": {
-                "oidc_mapping": "sub",
-                "saml_mapping": [
-                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier",
-                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn",
-                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"
-                ],
-                "scim_mapping": "externalId"
-            },
-            "user_attributes": {
-                "email": {
-                    "label": "Email",
-                    "description": "Email of the User",
-                    "auth0_mapping": "email",
-                    "profile_required": true
-                }
-            }
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "PATCH",
         "path": "/api/v2/user-attribute-profiles/uap_1csDj3szFsgxGS1oTZTdFm",
         "body": {
             "name": "test-user-attribute-profile-2",
@@ -6553,6 +6573,55 @@
         "response": {
             "id": "uap_1csDj3szFsgxGS1oTZTdFm",
             "name": "test-user-attribute-profile-2",
+            "user_id": {
+                "oidc_mapping": "sub",
+                "saml_mapping": [
+                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier",
+                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn",
+                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"
+                ],
+                "scim_mapping": "externalId"
+            },
+            "user_attributes": {
+                "email": {
+                    "label": "Email",
+                    "description": "Email of the User",
+                    "auth0_mapping": "email",
+                    "profile_required": true
+                }
+            }
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "PATCH",
+        "path": "/api/v2/user-attribute-profiles/uap_1csDj3sAVu6n5eTzLw6XZg",
+        "body": {
+            "name": "test-user-attribute-profile",
+            "user_attributes": {
+                "email": {
+                    "label": "Email",
+                    "description": "Email of the User",
+                    "auth0_mapping": "email",
+                    "profile_required": true
+                }
+            },
+            "user_id": {
+                "oidc_mapping": "sub",
+                "saml_mapping": [
+                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier",
+                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn",
+                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"
+                ],
+                "scim_mapping": "externalId"
+            }
+        },
+        "status": 200,
+        "response": {
+            "id": "uap_1csDj3sAVu6n5eTzLw6XZg",
+            "name": "test-user-attribute-profile",
             "user_id": {
                 "oidc_mapping": "sub",
                 "saml_mapping": [
@@ -6643,6 +6712,59 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
+        "path": "/api/v2/connections?include_totals=true&take=50&strategy=auth0",
+        "body": "",
+        "status": 200,
+        "response": {
+            "connections": [
+                {
+                    "id": "con_fXqkdj5MqgowYsJI",
+                    "options": {
+                        "mfa": {
+                            "active": true,
+                            "return_enroll_settings": true
+                        },
+                        "passwordPolicy": "good",
+                        "passkey_options": {
+                            "challenge_ui": "both",
+                            "local_enrollment_enabled": true,
+                            "progressive_enrollment_enabled": true
+                        },
+                        "strategy_version": 2,
+                        "authentication_methods": {
+                            "passkey": {
+                                "enabled": false
+                            },
+                            "password": {
+                                "enabled": true,
+                                "api_behavior": "required",
+                                "signup_behavior": "allow"
+                            }
+                        },
+                        "brute_force_protection": true,
+                        "disable_self_service_change_password": false
+                    },
+                    "strategy": "auth0",
+                    "name": "Username-Password-Authentication",
+                    "is_domain_connection": false,
+                    "authentication": {
+                        "active": true
+                    },
+                    "connected_accounts": {
+                        "active": false
+                    },
+                    "realms": [
+                        "Username-Password-Authentication"
+                    ]
+                }
+            ]
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
         "path": "/api/v2/clients?page=0&per_page=100&include_totals=true",
         "body": "",
         "status": 200,
@@ -6706,7 +6828,11 @@
                         "authorization_code",
                         "refresh_token"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 },
                 {
                     "tenant": "auth0-deploy-cli-e2e",
@@ -6736,9 +6862,9 @@
                             "subject": "deprecated"
                         }
                     ],
-                    "created_at": "2026-11-16T17:49:02.254Z",
-                    "updated_at": "2026-11-16T17:51:09.457Z",
-                    "client_id": "4ERouGCekNwr2cyHlGV0nm5mYo7aj4XH",
+                    "created_at": "2026-12-10T12:15:17.841Z",
+                    "updated_at": "2026-12-10T12:17:09.648Z",
+                    "client_id": "Q43Jo3OoVYxgazsHvnLg0NqTCl9JZJwO",
                     "callback_url_template": false,
                     "client_secret": "[REDACTED]",
                     "jwt_configuration": {
@@ -6752,7 +6878,11 @@
                         "refresh_token",
                         "client_credentials"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 },
                 {
                     "tenant": "auth0-deploy-cli-e2e",
@@ -6790,63 +6920,10 @@
                         }
                     ],
                     "created_at": "2022-07-25T15:46:20.000Z",
-                    "updated_at": "2026-11-16T17:51:08.034Z",
+                    "updated_at": "2026-12-10T12:17:07.843Z",
                     "client_id": "Isi93ibGHIGwmdYjsLwTOn7Gu7nwxU3V",
                     "client_secret": "[REDACTED]",
                     "custom_login_page_on": true
-                }
-            ]
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "GET",
-        "path": "/api/v2/connections?include_totals=true&take=50&strategy=auth0",
-        "body": "",
-        "status": 200,
-        "response": {
-            "connections": [
-                {
-                    "id": "con_Em3sSBeIWa2bJojU",
-                    "options": {
-                        "mfa": {
-                            "active": true,
-                            "return_enroll_settings": true
-                        },
-                        "passwordPolicy": "good",
-                        "passkey_options": {
-                            "challenge_ui": "both",
-                            "local_enrollment_enabled": true,
-                            "progressive_enrollment_enabled": true
-                        },
-                        "strategy_version": 2,
-                        "authentication_methods": {
-                            "passkey": {
-                                "enabled": false
-                            },
-                            "password": {
-                                "enabled": true,
-                                "api_behavior": "required",
-                                "signup_behavior": "allow"
-                            }
-                        },
-                        "brute_force_protection": true,
-                        "disable_self_service_change_password": false
-                    },
-                    "strategy": "auth0",
-                    "name": "Username-Password-Authentication",
-                    "is_domain_connection": false,
-                    "authentication": {
-                        "active": true
-                    },
-                    "connected_accounts": {
-                        "active": false
-                    },
-                    "realms": [
-                        "Username-Password-Authentication"
-                    ]
                 }
             ]
         },
@@ -6869,13 +6946,13 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/connections/con_Em3sSBeIWa2bJojU/clients?take=100",
+        "path": "/api/v2/connections/con_fXqkdj5MqgowYsJI/clients?take=100",
         "body": "",
         "status": 200,
         "response": {
             "clients": [
                 {
-                    "client_id": "4ERouGCekNwr2cyHlGV0nm5mYo7aj4XH"
+                    "client_id": "Q43Jo3OoVYxgazsHvnLg0NqTCl9JZJwO"
                 },
                 {
                     "client_id": "Vp0gMRF8PtMzekil38qWoj4Fjw2VjRZE"
@@ -6888,11 +6965,11 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/connections/con_Em3sSBeIWa2bJojU",
+        "path": "/api/v2/connections/con_fXqkdj5MqgowYsJI",
         "body": "",
         "status": 200,
         "response": {
-            "id": "con_Em3sSBeIWa2bJojU",
+            "id": "con_fXqkdj5MqgowYsJI",
             "options": {
                 "mfa": {
                     "active": true,
@@ -6937,7 +7014,7 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "PATCH",
-        "path": "/api/v2/connections/con_Em3sSBeIWa2bJojU",
+        "path": "/api/v2/connections/con_fXqkdj5MqgowYsJI",
         "body": {
             "authentication": {
                 "active": true
@@ -6977,7 +7054,7 @@
         },
         "status": 200,
         "response": {
-            "id": "con_Em3sSBeIWa2bJojU",
+            "id": "con_fXqkdj5MqgowYsJI",
             "options": {
                 "mfa": {
                     "active": true,
@@ -7085,7 +7162,11 @@
                         "authorization_code",
                         "refresh_token"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 },
                 {
                     "tenant": "auth0-deploy-cli-e2e",
@@ -7115,9 +7196,9 @@
                             "subject": "deprecated"
                         }
                     ],
-                    "created_at": "2026-11-16T17:49:02.254Z",
-                    "updated_at": "2026-11-16T17:51:09.457Z",
-                    "client_id": "4ERouGCekNwr2cyHlGV0nm5mYo7aj4XH",
+                    "created_at": "2026-12-10T12:15:17.841Z",
+                    "updated_at": "2026-12-10T12:17:09.648Z",
+                    "client_id": "Q43Jo3OoVYxgazsHvnLg0NqTCl9JZJwO",
                     "callback_url_template": false,
                     "client_secret": "[REDACTED]",
                     "jwt_configuration": {
@@ -7131,7 +7212,11 @@
                         "refresh_token",
                         "client_credentials"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 },
                 {
                     "tenant": "auth0-deploy-cli-e2e",
@@ -7169,7 +7254,7 @@
                         }
                     ],
                     "created_at": "2022-07-25T15:46:20.000Z",
-                    "updated_at": "2026-11-16T17:51:08.034Z",
+                    "updated_at": "2026-12-10T12:17:07.843Z",
                     "client_id": "Isi93ibGHIGwmdYjsLwTOn7Gu7nwxU3V",
                     "client_secret": "[REDACTED]",
                     "custom_login_page_on": true
@@ -7188,60 +7273,7 @@
         "response": {
             "connections": [
                 {
-                    "id": "con_Em3sSBeIWa2bJojU",
-                    "options": {
-                        "mfa": {
-                            "active": true,
-                            "return_enroll_settings": true
-                        },
-                        "passwordPolicy": "good",
-                        "passkey_options": {
-                            "challenge_ui": "both",
-                            "local_enrollment_enabled": true,
-                            "progressive_enrollment_enabled": true
-                        },
-                        "strategy_version": 2,
-                        "authentication_methods": {
-                            "passkey": {
-                                "enabled": false
-                            },
-                            "password": {
-                                "enabled": true,
-                                "api_behavior": "required",
-                                "signup_behavior": "allow"
-                            }
-                        },
-                        "brute_force_protection": true,
-                        "disable_self_service_change_password": false
-                    },
-                    "strategy": "auth0",
-                    "name": "Username-Password-Authentication",
-                    "is_domain_connection": false,
-                    "authentication": {
-                        "active": true
-                    },
-                    "connected_accounts": {
-                        "active": false
-                    },
-                    "realms": [
-                        "Username-Password-Authentication"
-                    ]
-                }
-            ]
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "GET",
-        "path": "/api/v2/connections?include_totals=true&take=50",
-        "body": "",
-        "status": 200,
-        "response": {
-            "connections": [
-                {
-                    "id": "con_Em3sSBeIWa2bJojU",
+                    "id": "con_fXqkdj5MqgowYsJI",
                     "options": {
                         "mfa": {
                             "active": true,
@@ -7296,6 +7328,59 @@
             "error": "Forbidden",
             "message": "Insufficient scope, expected any of: read:directory_provisionings",
             "errorCode": "insufficient_scope"
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/connections?include_totals=true&take=50",
+        "body": "",
+        "status": 200,
+        "response": {
+            "connections": [
+                {
+                    "id": "con_fXqkdj5MqgowYsJI",
+                    "options": {
+                        "mfa": {
+                            "active": true,
+                            "return_enroll_settings": true
+                        },
+                        "passwordPolicy": "good",
+                        "passkey_options": {
+                            "challenge_ui": "both",
+                            "local_enrollment_enabled": true,
+                            "progressive_enrollment_enabled": true
+                        },
+                        "strategy_version": 2,
+                        "authentication_methods": {
+                            "passkey": {
+                                "enabled": false
+                            },
+                            "password": {
+                                "enabled": true,
+                                "api_behavior": "required",
+                                "signup_behavior": "allow"
+                            }
+                        },
+                        "brute_force_protection": true,
+                        "disable_self_service_change_password": false
+                    },
+                    "strategy": "auth0",
+                    "name": "Username-Password-Authentication",
+                    "is_domain_connection": false,
+                    "authentication": {
+                        "active": true
+                    },
+                    "connected_accounts": {
+                        "active": false
+                    },
+                    "realms": [
+                        "Username-Password-Authentication"
+                    ]
+                }
+            ]
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -7403,7 +7488,11 @@
                         "authorization_code",
                         "refresh_token"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 },
                 {
                     "tenant": "auth0-deploy-cli-e2e",
@@ -7433,9 +7522,9 @@
                             "subject": "deprecated"
                         }
                     ],
-                    "created_at": "2026-11-16T17:49:02.254Z",
-                    "updated_at": "2026-11-16T17:51:09.457Z",
-                    "client_id": "4ERouGCekNwr2cyHlGV0nm5mYo7aj4XH",
+                    "created_at": "2026-12-10T12:15:17.841Z",
+                    "updated_at": "2026-12-10T12:17:09.648Z",
+                    "client_id": "Q43Jo3OoVYxgazsHvnLg0NqTCl9JZJwO",
                     "callback_url_template": false,
                     "client_secret": "[REDACTED]",
                     "jwt_configuration": {
@@ -7449,7 +7538,11 @@
                         "refresh_token",
                         "client_credentials"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 },
                 {
                     "tenant": "auth0-deploy-cli-e2e",
@@ -7487,7 +7580,7 @@
                         }
                     ],
                     "created_at": "2022-07-25T15:46:20.000Z",
-                    "updated_at": "2026-11-16T17:51:08.034Z",
+                    "updated_at": "2026-12-10T12:17:07.843Z",
                     "client_id": "Isi93ibGHIGwmdYjsLwTOn7Gu7nwxU3V",
                     "client_secret": "[REDACTED]",
                     "custom_login_page_on": true
@@ -7760,7 +7853,8 @@
             "roles": [],
             "start": 0,
             "limit": 100,
-            "total": 0
+            "total": 0,
+            "total_is_capped": false
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -7788,7 +7882,7 @@
                     },
                     "credentials": null,
                     "created_at": "2025-12-09T12:24:00.604Z",
-                    "updated_at": "2026-10-14T13:30:12.910Z"
+                    "updated_at": "2026-11-16T17:51:20.548Z"
                 }
             ]
         },
@@ -7828,7 +7922,7 @@
                 ]
             },
             "created_at": "2025-12-09T12:24:00.604Z",
-            "updated_at": "2026-11-16T17:51:20.548Z"
+            "updated_at": "2026-12-10T12:17:21.104Z"
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -7862,7 +7956,7 @@
                         "okta"
                     ],
                     "created_at": "2024-11-26T11:58:18.962Z",
-                    "updated_at": "2026-11-16T17:48:38.763Z",
+                    "updated_at": "2026-12-10T12:14:45.845Z",
                     "branding": {
                         "colors": {
                             "primary": "#19aecc"
@@ -7938,7 +8032,7 @@
                 "okta"
             ],
             "created_at": "2024-11-26T11:58:18.962Z",
-            "updated_at": "2026-11-16T17:51:21.536Z",
+            "updated_at": "2026-12-10T12:17:22.099Z",
             "branding": {
                 "colors": {
                     "primary": "#19aecc"
@@ -7963,7 +8057,7 @@
                     "type": "change_password",
                     "disabled": false,
                     "created_at": "2025-12-09T12:26:20.243Z",
-                    "updated_at": "2026-10-14T13:30:14.948Z",
+                    "updated_at": "2026-11-16T17:51:22.254Z",
                     "content": {
                         "syntax": "liquid",
                         "body": {
@@ -7979,7 +8073,7 @@
                     "type": "otp_enroll",
                     "disabled": false,
                     "created_at": "2025-12-09T12:26:25.327Z",
-                    "updated_at": "2026-10-14T13:30:14.947Z",
+                    "updated_at": "2026-11-16T17:51:22.269Z",
                     "content": {
                         "syntax": "liquid",
                         "body": {
@@ -7995,7 +8089,7 @@
                     "type": "otp_verify",
                     "disabled": false,
                     "created_at": "2025-12-09T12:26:30.547Z",
-                    "updated_at": "2026-10-14T13:30:15.026Z",
+                    "updated_at": "2026-11-16T17:51:22.389Z",
                     "content": {
                         "syntax": "liquid",
                         "body": {
@@ -8011,7 +8105,7 @@
                     "type": "blocked_account",
                     "disabled": false,
                     "created_at": "2025-12-09T12:22:47.683Z",
-                    "updated_at": "2026-10-14T13:30:15.297Z",
+                    "updated_at": "2026-11-16T17:51:22.603Z",
                     "content": {
                         "syntax": "liquid",
                         "body": {
@@ -8047,7 +8141,7 @@
             "type": "change_password",
             "disabled": false,
             "created_at": "2025-12-09T12:26:20.243Z",
-            "updated_at": "2026-11-16T17:51:22.254Z",
+            "updated_at": "2026-12-10T12:17:22.839Z",
             "content": {
                 "syntax": "liquid",
                 "body": {
@@ -8080,7 +8174,7 @@
             "type": "otp_enroll",
             "disabled": false,
             "created_at": "2025-12-09T12:26:25.327Z",
-            "updated_at": "2026-11-16T17:51:22.269Z",
+            "updated_at": "2026-12-10T12:17:22.851Z",
             "content": {
                 "syntax": "liquid",
                 "body": {
@@ -8113,7 +8207,7 @@
             "type": "otp_verify",
             "disabled": false,
             "created_at": "2025-12-09T12:26:30.547Z",
-            "updated_at": "2026-11-16T17:51:22.389Z",
+            "updated_at": "2026-12-10T12:17:22.983Z",
             "content": {
                 "syntax": "liquid",
                 "body": {
@@ -8147,7 +8241,7 @@
             "type": "blocked_account",
             "disabled": false,
             "created_at": "2025-12-09T12:22:47.683Z",
-            "updated_at": "2026-11-16T17:51:22.603Z",
+            "updated_at": "2026-12-10T12:17:23.167Z",
             "content": {
                 "syntax": "liquid",
                 "body": {
@@ -8187,7 +8281,7 @@
                         }
                     },
                     "created_at": "2026-01-29T08:17:51.522Z",
-                    "updated_at": "2026-11-16T17:48:39.798Z",
+                    "updated_at": "2026-12-10T12:14:46.963Z",
                     "id": "acl_5EgHsY1h2Apnv4cvsM6Q9J"
                 }
             ]
@@ -8232,7 +8326,7 @@
                 }
             },
             "created_at": "2026-01-29T08:17:51.522Z",
-            "updated_at": "2026-11-16T17:51:23.271Z",
+            "updated_at": "2026-12-10T12:17:23.817Z",
             "id": "acl_5EgHsY1h2Apnv4cvsM6Q9J"
         },
         "rawHeaders": [],
@@ -8266,6 +8360,32 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "PATCH",
+        "path": "/api/v2/email-templates/verify_email",
+        "body": {
+            "template": "verify_email",
+            "body": "<html>\n  <head>\n    <style type=\"text/css\">\n      .ExternalClass,\n      .ExternalClass div,\n      .ExternalClass font,\n      .ExternalClass p,\n      .ExternalClass span,\n      .ExternalClass td,\n      img {\n        line-height: 100%;\n      }\n      #outlook a {\n        padding: 0;\n      }\n      .ExternalClass,\n      .ReadMsgBody {\n        width: 100%;\n      }\n      a,\n      blockquote,\n      body,\n      li,\n      p,\n      table,\n      td {\n        -webkit-text-size-adjust: 100%;\n        -ms-text-size-adjust: 100%;\n      }\n      table,\n      td {\n        mso-table-lspace: 0;\n        mso-table-rspace: 0;\n      }\n      img {\n        -ms-interpolation-mode: bicubic;\n        border: 0;\n        height: auto;\n        outline: 0;\n        text-decoration: none;\n      }\n      table {\n        border-collapse: collapse !important;\n      }\n      #bodyCell,\n      #bodyTable,\n      body {\n        height: 100% !important;\n        margin: 0;\n        padding: 0;\n        font-family: ProximaNova, sans-serif;\n      }\n      #bodyCell {\n        padding: 20px;\n      }\n      #bodyTable {\n        width: 600px;\n      }\n      @font-face {\n        font-family: ProximaNova;\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-regular-webfont-webfont.eot);\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-regular-webfont-webfont.eot?#iefix)\n            format('embedded-opentype'),\n          url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-regular-webfont-webfont.woff)\n            format('woff');\n        font-weight: 400;\n        font-style: normal;\n      }\n      @font-face {\n        font-family: ProximaNova;\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-semibold-webfont-webfont.eot);\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-semibold-webfont-webfont.eot?#iefix)\n            format('embedded-opentype'),\n          url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-semibold-webfont-webfont.woff)\n            format('woff');\n        font-weight: 600;\n        font-style: normal;\n      }\n      @media only screen and (max-width: 480px) {\n        #bodyTable,\n        body {\n          width: 100% !important;\n        }\n        a,\n        blockquote,\n        body,\n        li,\n        p,\n        table,\n        td {\n          -webkit-text-size-adjust: none !important;\n        }\n        body {\n          min-width: 100% !important;\n        }\n        #bodyTable {\n          max-width: 600px !important;\n        }\n        #signIn {\n          max-width: 280px !important;\n        }\n      }\n    </style>\n  </head>\n  <body>\n    <center>\n      <table\n        style=\"\n          width: 600px;\n          -webkit-text-size-adjust: 100%;\n          -ms-text-size-adjust: 100%;\n          mso-table-lspace: 0pt;\n          mso-table-rspace: 0pt;\n          margin: 0;\n          padding: 0;\n          font-family: 'ProximaNova', sans-serif;\n          border-collapse: collapse !important;\n          height: 100% !important;\n        \"\n        align=\"center\"\n        border=\"0\"\n        cellpadding=\"0\"\n        cellspacing=\"0\"\n        height=\"100%\"\n        width=\"100%\"\n        id=\"bodyTable\"\n      >\n        <tr>\n          <td\n            align=\"center\"\n            valign=\"top\"\n            id=\"bodyCell\"\n            style=\"\n              -webkit-text-size-adjust: 100%;\n              -ms-text-size-adjust: 100%;\n              mso-table-lspace: 0pt;\n              mso-table-rspace: 0pt;\n              margin: 0;\n              padding: 20px;\n              font-family: 'ProximaNova', sans-serif;\n              height: 100% !important;\n            \"\n          >\n            <div class=\"main\">\n              <p\n                style=\"\n                  text-align: center;\n                  -webkit-text-size-adjust: 100%;\n                  -ms-text-size-adjust: 100%;\n                  margin-bottom: 30px;\n                \"\n              >\n                <img\n                  src=\"https://cdn.auth0.com/styleguide/2.0.9/lib/logos/img/badge.png\"\n                  width=\"50\"\n                  alt=\"Your logo goes here\"\n                  style=\"\n                    -ms-interpolation-mode: bicubic;\n                    border: 0;\n                    height: auto;\n                    line-height: 100%;\n                    outline: none;\n                    text-decoration: none;\n                  \"\n                />\n              </p>\n\n              <h1>Welcome to {{ application.name}}!</h1>\n\n              <p>\n                Thank you for signing up. Please verify your email address by clicking the following\n                link:\n              </p>\n\n              <p><a href=\"{{ url }}\">Confirm my account</a></p>\n\n              <p>\n                If you are having any issues with your account, please don’t hesitate to contact us\n                by replying to this mail.\n              </p>\n\n              <br />\n              Haha!!!\n              <br />\n\n              <strong>{{ application.name }}</strong>\n\n              <br /><br />\n              <hr style=\"border: 2px solid #eaeef3; border-bottom: 0; margin: 20px 0\" />\n              <p\n                style=\"\n                  text-align: center;\n                  color: #a9b3bc;\n                  -webkit-text-size-adjust: 100%;\n                  -ms-text-size-adjust: 100%;\n                \"\n              >\n                If you did not make this request, please contact us by replying to this mail.\n              </p>\n            </div>\n          </td>\n        </tr>\n      </table>\n    </center>\n  </body>\n</html>\n",
+            "enabled": true,
+            "from": "",
+            "subject": "",
+            "syntax": "liquid",
+            "urlLifetimeInSeconds": 432000
+        },
+        "status": 200,
+        "response": {
+            "template": "verify_email",
+            "body": "<html>\n  <head>\n    <style type=\"text/css\">\n      .ExternalClass,\n      .ExternalClass div,\n      .ExternalClass font,\n      .ExternalClass p,\n      .ExternalClass span,\n      .ExternalClass td,\n      img {\n        line-height: 100%;\n      }\n      #outlook a {\n        padding: 0;\n      }\n      .ExternalClass,\n      .ReadMsgBody {\n        width: 100%;\n      }\n      a,\n      blockquote,\n      body,\n      li,\n      p,\n      table,\n      td {\n        -webkit-text-size-adjust: 100%;\n        -ms-text-size-adjust: 100%;\n      }\n      table,\n      td {\n        mso-table-lspace: 0;\n        mso-table-rspace: 0;\n      }\n      img {\n        -ms-interpolation-mode: bicubic;\n        border: 0;\n        height: auto;\n        outline: 0;\n        text-decoration: none;\n      }\n      table {\n        border-collapse: collapse !important;\n      }\n      #bodyCell,\n      #bodyTable,\n      body {\n        height: 100% !important;\n        margin: 0;\n        padding: 0;\n        font-family: ProximaNova, sans-serif;\n      }\n      #bodyCell {\n        padding: 20px;\n      }\n      #bodyTable {\n        width: 600px;\n      }\n      @font-face {\n        font-family: ProximaNova;\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-regular-webfont-webfont.eot);\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-regular-webfont-webfont.eot?#iefix)\n            format('embedded-opentype'),\n          url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-regular-webfont-webfont.woff)\n            format('woff');\n        font-weight: 400;\n        font-style: normal;\n      }\n      @font-face {\n        font-family: ProximaNova;\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-semibold-webfont-webfont.eot);\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-semibold-webfont-webfont.eot?#iefix)\n            format('embedded-opentype'),\n          url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-semibold-webfont-webfont.woff)\n            format('woff');\n        font-weight: 600;\n        font-style: normal;\n      }\n      @media only screen and (max-width: 480px) {\n        #bodyTable,\n        body {\n          width: 100% !important;\n        }\n        a,\n        blockquote,\n        body,\n        li,\n        p,\n        table,\n        td {\n          -webkit-text-size-adjust: none !important;\n        }\n        body {\n          min-width: 100% !important;\n        }\n        #bodyTable {\n          max-width: 600px !important;\n        }\n        #signIn {\n          max-width: 280px !important;\n        }\n      }\n    </style>\n  </head>\n  <body>\n    <center>\n      <table\n        style=\"\n          width: 600px;\n          -webkit-text-size-adjust: 100%;\n          -ms-text-size-adjust: 100%;\n          mso-table-lspace: 0pt;\n          mso-table-rspace: 0pt;\n          margin: 0;\n          padding: 0;\n          font-family: 'ProximaNova', sans-serif;\n          border-collapse: collapse !important;\n          height: 100% !important;\n        \"\n        align=\"center\"\n        border=\"0\"\n        cellpadding=\"0\"\n        cellspacing=\"0\"\n        height=\"100%\"\n        width=\"100%\"\n        id=\"bodyTable\"\n      >\n        <tr>\n          <td\n            align=\"center\"\n            valign=\"top\"\n            id=\"bodyCell\"\n            style=\"\n              -webkit-text-size-adjust: 100%;\n              -ms-text-size-adjust: 100%;\n              mso-table-lspace: 0pt;\n              mso-table-rspace: 0pt;\n              margin: 0;\n              padding: 20px;\n              font-family: 'ProximaNova', sans-serif;\n              height: 100% !important;\n            \"\n          >\n            <div class=\"main\">\n              <p\n                style=\"\n                  text-align: center;\n                  -webkit-text-size-adjust: 100%;\n                  -ms-text-size-adjust: 100%;\n                  margin-bottom: 30px;\n                \"\n              >\n                <img\n                  src=\"https://cdn.auth0.com/styleguide/2.0.9/lib/logos/img/badge.png\"\n                  width=\"50\"\n                  alt=\"Your logo goes here\"\n                  style=\"\n                    -ms-interpolation-mode: bicubic;\n                    border: 0;\n                    height: auto;\n                    line-height: 100%;\n                    outline: none;\n                    text-decoration: none;\n                  \"\n                />\n              </p>\n\n              <h1>Welcome to {{ application.name}}!</h1>\n\n              <p>\n                Thank you for signing up. Please verify your email address by clicking the following\n                link:\n              </p>\n\n              <p><a href=\"{{ url }}\">Confirm my account</a></p>\n\n              <p>\n                If you are having any issues with your account, please don’t hesitate to contact us\n                by replying to this mail.\n              </p>\n\n              <br />\n              Haha!!!\n              <br />\n\n              <strong>{{ application.name }}</strong>\n\n              <br /><br />\n              <hr style=\"border: 2px solid #eaeef3; border-bottom: 0; margin: 20px 0\" />\n              <p\n                style=\"\n                  text-align: center;\n                  color: #a9b3bc;\n                  -webkit-text-size-adjust: 100%;\n                  -ms-text-size-adjust: 100%;\n                \"\n              >\n                If you did not make this request, please contact us by replying to this mail.\n              </p>\n            </div>\n          </td>\n        </tr>\n      </table>\n    </center>\n  </body>\n</html>\n",
+            "from": "",
+            "subject": "",
+            "syntax": "liquid",
+            "urlLifetimeInSeconds": 432000,
+            "enabled": true
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "PATCH",
         "path": "/api/v2/email-templates/welcome_email",
         "body": {
             "template": "welcome_email",
@@ -8287,32 +8407,6 @@
             "syntax": "liquid",
             "urlLifetimeInSeconds": 3600,
             "enabled": false
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "PATCH",
-        "path": "/api/v2/email-templates/verify_email",
-        "body": {
-            "template": "verify_email",
-            "body": "<html>\n  <head>\n    <style type=\"text/css\">\n      .ExternalClass,\n      .ExternalClass div,\n      .ExternalClass font,\n      .ExternalClass p,\n      .ExternalClass span,\n      .ExternalClass td,\n      img {\n        line-height: 100%;\n      }\n      #outlook a {\n        padding: 0;\n      }\n      .ExternalClass,\n      .ReadMsgBody {\n        width: 100%;\n      }\n      a,\n      blockquote,\n      body,\n      li,\n      p,\n      table,\n      td {\n        -webkit-text-size-adjust: 100%;\n        -ms-text-size-adjust: 100%;\n      }\n      table,\n      td {\n        mso-table-lspace: 0;\n        mso-table-rspace: 0;\n      }\n      img {\n        -ms-interpolation-mode: bicubic;\n        border: 0;\n        height: auto;\n        outline: 0;\n        text-decoration: none;\n      }\n      table {\n        border-collapse: collapse !important;\n      }\n      #bodyCell,\n      #bodyTable,\n      body {\n        height: 100% !important;\n        margin: 0;\n        padding: 0;\n        font-family: ProximaNova, sans-serif;\n      }\n      #bodyCell {\n        padding: 20px;\n      }\n      #bodyTable {\n        width: 600px;\n      }\n      @font-face {\n        font-family: ProximaNova;\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-regular-webfont-webfont.eot);\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-regular-webfont-webfont.eot?#iefix)\n            format('embedded-opentype'),\n          url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-regular-webfont-webfont.woff)\n            format('woff');\n        font-weight: 400;\n        font-style: normal;\n      }\n      @font-face {\n        font-family: ProximaNova;\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-semibold-webfont-webfont.eot);\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-semibold-webfont-webfont.eot?#iefix)\n            format('embedded-opentype'),\n          url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-semibold-webfont-webfont.woff)\n            format('woff');\n        font-weight: 600;\n        font-style: normal;\n      }\n      @media only screen and (max-width: 480px) {\n        #bodyTable,\n        body {\n          width: 100% !important;\n        }\n        a,\n        blockquote,\n        body,\n        li,\n        p,\n        table,\n        td {\n          -webkit-text-size-adjust: none !important;\n        }\n        body {\n          min-width: 100% !important;\n        }\n        #bodyTable {\n          max-width: 600px !important;\n        }\n        #signIn {\n          max-width: 280px !important;\n        }\n      }\n    </style>\n  </head>\n  <body>\n    <center>\n      <table\n        style=\"\n          width: 600px;\n          -webkit-text-size-adjust: 100%;\n          -ms-text-size-adjust: 100%;\n          mso-table-lspace: 0pt;\n          mso-table-rspace: 0pt;\n          margin: 0;\n          padding: 0;\n          font-family: 'ProximaNova', sans-serif;\n          border-collapse: collapse !important;\n          height: 100% !important;\n        \"\n        align=\"center\"\n        border=\"0\"\n        cellpadding=\"0\"\n        cellspacing=\"0\"\n        height=\"100%\"\n        width=\"100%\"\n        id=\"bodyTable\"\n      >\n        <tr>\n          <td\n            align=\"center\"\n            valign=\"top\"\n            id=\"bodyCell\"\n            style=\"\n              -webkit-text-size-adjust: 100%;\n              -ms-text-size-adjust: 100%;\n              mso-table-lspace: 0pt;\n              mso-table-rspace: 0pt;\n              margin: 0;\n              padding: 20px;\n              font-family: 'ProximaNova', sans-serif;\n              height: 100% !important;\n            \"\n          >\n            <div class=\"main\">\n              <p\n                style=\"\n                  text-align: center;\n                  -webkit-text-size-adjust: 100%;\n                  -ms-text-size-adjust: 100%;\n                  margin-bottom: 30px;\n                \"\n              >\n                <img\n                  src=\"https://cdn.auth0.com/styleguide/2.0.9/lib/logos/img/badge.png\"\n                  width=\"50\"\n                  alt=\"Your logo goes here\"\n                  style=\"\n                    -ms-interpolation-mode: bicubic;\n                    border: 0;\n                    height: auto;\n                    line-height: 100%;\n                    outline: none;\n                    text-decoration: none;\n                  \"\n                />\n              </p>\n\n              <h1>Welcome to {{ application.name}}!</h1>\n\n              <p>\n                Thank you for signing up. Please verify your email address by clicking the following\n                link:\n              </p>\n\n              <p><a href=\"{{ url }}\">Confirm my account</a></p>\n\n              <p>\n                If you are having any issues with your account, please don’t hesitate to contact us\n                by replying to this mail.\n              </p>\n\n              <br />\n              Haha!!!\n              <br />\n\n              <strong>{{ application.name }}</strong>\n\n              <br /><br />\n              <hr style=\"border: 2px solid #eaeef3; border-bottom: 0; margin: 20px 0\" />\n              <p\n                style=\"\n                  text-align: center;\n                  color: #a9b3bc;\n                  -webkit-text-size-adjust: 100%;\n                  -ms-text-size-adjust: 100%;\n                \"\n              >\n                If you did not make this request, please contact us by replying to this mail.\n              </p>\n            </div>\n          </td>\n        </tr>\n      </table>\n    </center>\n  </body>\n</html>\n",
-            "enabled": true,
-            "from": "",
-            "subject": "",
-            "syntax": "liquid",
-            "urlLifetimeInSeconds": 432000
-        },
-        "status": 200,
-        "response": {
-            "template": "verify_email",
-            "body": "<html>\n  <head>\n    <style type=\"text/css\">\n      .ExternalClass,\n      .ExternalClass div,\n      .ExternalClass font,\n      .ExternalClass p,\n      .ExternalClass span,\n      .ExternalClass td,\n      img {\n        line-height: 100%;\n      }\n      #outlook a {\n        padding: 0;\n      }\n      .ExternalClass,\n      .ReadMsgBody {\n        width: 100%;\n      }\n      a,\n      blockquote,\n      body,\n      li,\n      p,\n      table,\n      td {\n        -webkit-text-size-adjust: 100%;\n        -ms-text-size-adjust: 100%;\n      }\n      table,\n      td {\n        mso-table-lspace: 0;\n        mso-table-rspace: 0;\n      }\n      img {\n        -ms-interpolation-mode: bicubic;\n        border: 0;\n        height: auto;\n        outline: 0;\n        text-decoration: none;\n      }\n      table {\n        border-collapse: collapse !important;\n      }\n      #bodyCell,\n      #bodyTable,\n      body {\n        height: 100% !important;\n        margin: 0;\n        padding: 0;\n        font-family: ProximaNova, sans-serif;\n      }\n      #bodyCell {\n        padding: 20px;\n      }\n      #bodyTable {\n        width: 600px;\n      }\n      @font-face {\n        font-family: ProximaNova;\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-regular-webfont-webfont.eot);\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-regular-webfont-webfont.eot?#iefix)\n            format('embedded-opentype'),\n          url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-regular-webfont-webfont.woff)\n            format('woff');\n        font-weight: 400;\n        font-style: normal;\n      }\n      @font-face {\n        font-family: ProximaNova;\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-semibold-webfont-webfont.eot);\n        src: url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-semibold-webfont-webfont.eot?#iefix)\n            format('embedded-opentype'),\n          url(https://cdn.auth0.com/fonts/proxima-nova/proximanova-semibold-webfont-webfont.woff)\n            format('woff');\n        font-weight: 600;\n        font-style: normal;\n      }\n      @media only screen and (max-width: 480px) {\n        #bodyTable,\n        body {\n          width: 100% !important;\n        }\n        a,\n        blockquote,\n        body,\n        li,\n        p,\n        table,\n        td {\n          -webkit-text-size-adjust: none !important;\n        }\n        body {\n          min-width: 100% !important;\n        }\n        #bodyTable {\n          max-width: 600px !important;\n        }\n        #signIn {\n          max-width: 280px !important;\n        }\n      }\n    </style>\n  </head>\n  <body>\n    <center>\n      <table\n        style=\"\n          width: 600px;\n          -webkit-text-size-adjust: 100%;\n          -ms-text-size-adjust: 100%;\n          mso-table-lspace: 0pt;\n          mso-table-rspace: 0pt;\n          margin: 0;\n          padding: 0;\n          font-family: 'ProximaNova', sans-serif;\n          border-collapse: collapse !important;\n          height: 100% !important;\n        \"\n        align=\"center\"\n        border=\"0\"\n        cellpadding=\"0\"\n        cellspacing=\"0\"\n        height=\"100%\"\n        width=\"100%\"\n        id=\"bodyTable\"\n      >\n        <tr>\n          <td\n            align=\"center\"\n            valign=\"top\"\n            id=\"bodyCell\"\n            style=\"\n              -webkit-text-size-adjust: 100%;\n              -ms-text-size-adjust: 100%;\n              mso-table-lspace: 0pt;\n              mso-table-rspace: 0pt;\n              margin: 0;\n              padding: 20px;\n              font-family: 'ProximaNova', sans-serif;\n              height: 100% !important;\n            \"\n          >\n            <div class=\"main\">\n              <p\n                style=\"\n                  text-align: center;\n                  -webkit-text-size-adjust: 100%;\n                  -ms-text-size-adjust: 100%;\n                  margin-bottom: 30px;\n                \"\n              >\n                <img\n                  src=\"https://cdn.auth0.com/styleguide/2.0.9/lib/logos/img/badge.png\"\n                  width=\"50\"\n                  alt=\"Your logo goes here\"\n                  style=\"\n                    -ms-interpolation-mode: bicubic;\n                    border: 0;\n                    height: auto;\n                    line-height: 100%;\n                    outline: none;\n                    text-decoration: none;\n                  \"\n                />\n              </p>\n\n              <h1>Welcome to {{ application.name}}!</h1>\n\n              <p>\n                Thank you for signing up. Please verify your email address by clicking the following\n                link:\n              </p>\n\n              <p><a href=\"{{ url }}\">Confirm my account</a></p>\n\n              <p>\n                If you are having any issues with your account, please don’t hesitate to contact us\n                by replying to this mail.\n              </p>\n\n              <br />\n              Haha!!!\n              <br />\n\n              <strong>{{ application.name }}</strong>\n\n              <br /><br />\n              <hr style=\"border: 2px solid #eaeef3; border-bottom: 0; margin: 20px 0\" />\n              <p\n                style=\"\n                  text-align: center;\n                  color: #a9b3bc;\n                  -webkit-text-size-adjust: 100%;\n                  -ms-text-size-adjust: 100%;\n                \"\n              >\n                If you did not make this request, please contact us by replying to this mail.\n              </p>\n            </div>\n          </td>\n        </tr>\n      </table>\n    </center>\n  </body>\n</html>\n",
-            "from": "",
-            "subject": "",
-            "syntax": "liquid",
-            "urlLifetimeInSeconds": 432000,
-            "enabled": true
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -8446,7 +8540,11 @@
                         "authorization_code",
                         "refresh_token"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 },
                 {
                     "tenant": "auth0-deploy-cli-e2e",
@@ -8476,9 +8574,9 @@
                             "subject": "deprecated"
                         }
                     ],
-                    "created_at": "2026-11-16T17:49:02.254Z",
-                    "updated_at": "2026-11-16T17:51:09.457Z",
-                    "client_id": "4ERouGCekNwr2cyHlGV0nm5mYo7aj4XH",
+                    "created_at": "2026-12-10T12:15:17.841Z",
+                    "updated_at": "2026-12-10T12:17:09.648Z",
+                    "client_id": "Q43Jo3OoVYxgazsHvnLg0NqTCl9JZJwO",
                     "callback_url_template": false,
                     "client_secret": "[REDACTED]",
                     "jwt_configuration": {
@@ -8492,7 +8590,11 @@
                         "refresh_token",
                         "client_credentials"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 },
                 {
                     "tenant": "auth0-deploy-cli-e2e",
@@ -8530,7 +8632,7 @@
                         }
                     ],
                     "created_at": "2022-07-25T15:46:20.000Z",
-                    "updated_at": "2026-11-16T17:51:08.034Z",
+                    "updated_at": "2026-12-10T12:17:07.843Z",
                     "client_id": "Isi93ibGHIGwmdYjsLwTOn7Gu7nwxU3V",
                     "client_secret": "[REDACTED]",
                     "custom_login_page_on": true
@@ -8549,7 +8651,7 @@
         "response": {
             "connections": [
                 {
-                    "id": "con_Em3sSBeIWa2bJojU",
+                    "id": "con_fXqkdj5MqgowYsJI",
                     "options": {
                         "mfa": {
                             "active": true,
@@ -8912,7 +9014,11 @@
                         "authorization_code",
                         "refresh_token"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 },
                 {
                     "tenant": "auth0-deploy-cli-e2e",
@@ -8942,9 +9048,9 @@
                             "subject": "deprecated"
                         }
                     ],
-                    "created_at": "2026-11-16T17:49:02.254Z",
-                    "updated_at": "2026-11-16T17:51:09.457Z",
-                    "client_id": "4ERouGCekNwr2cyHlGV0nm5mYo7aj4XH",
+                    "created_at": "2026-12-10T12:15:17.841Z",
+                    "updated_at": "2026-12-10T12:17:09.648Z",
+                    "client_id": "Q43Jo3OoVYxgazsHvnLg0NqTCl9JZJwO",
                     "callback_url_template": false,
                     "client_secret": "[REDACTED]",
                     "jwt_configuration": {
@@ -8958,7 +9064,11 @@
                         "refresh_token",
                         "client_credentials"
                     ],
-                    "custom_login_page_on": true
+                    "custom_login_page_on": true,
+                    "oidc_support": {
+                        "is_allowed": true,
+                        "allow_all_scopes": true
+                    }
                 },
                 {
                     "tenant": "auth0-deploy-cli-e2e",
@@ -8996,7 +9106,7 @@
                         }
                     ],
                     "created_at": "2022-07-25T15:46:20.000Z",
-                    "updated_at": "2026-11-16T17:51:08.034Z",
+                    "updated_at": "2026-12-10T12:17:07.843Z",
                     "client_id": "Isi93ibGHIGwmdYjsLwTOn7Gu7nwxU3V",
                     "client_secret": "[REDACTED]",
                     "custom_login_page_on": true
@@ -9065,7 +9175,7 @@
                         }
                     ],
                     "created_at": "2026-06-29T10:28:33.962Z",
-                    "updated_at": "2026-11-16T17:48:53.333Z",
+                    "updated_at": "2026-12-10T12:15:08.479Z",
                     "destination": {
                         "type": "webhook",
                         "configuration": {
@@ -9121,7 +9231,7 @@
                 }
             ],
             "created_at": "2026-06-29T10:28:33.962Z",
-            "updated_at": "2026-11-16T17:51:28.007Z",
+            "updated_at": "2026-12-10T12:17:28.529Z",
             "destination": {
                 "type": "webhook",
                 "configuration": {
@@ -9154,21 +9264,6 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
-        "path": "/api/v2/flows?page=0&per_page=100&include_totals=true",
-        "body": "",
-        "status": 200,
-        "response": {
-            "limit": 100,
-            "start": 0,
-            "total": 0,
-            "flows": []
-        },
-        "rawHeaders": [],
-        "responseIsBinary": false
-    },
-    {
-        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
-        "method": "GET",
         "path": "/api/v2/flows/vault/connections?page=0&per_page=50&include_totals=true",
         "body": "",
         "status": 200,
@@ -9177,6 +9272,21 @@
             "start": 0,
             "total": 0,
             "connections": []
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/flows?page=0&per_page=100&include_totals=true",
+        "body": "",
+        "status": 200,
+        "response": {
+            "limit": 100,
+            "start": 0,
+            "total": 0,
+            "flows": []
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -9227,7 +9337,7 @@
                     "name": "Blank-form",
                     "flow_count": 0,
                     "created_at": "2024-11-26T11:58:18.187Z",
-                    "updated_at": "2026-11-16T17:48:57.079Z"
+                    "updated_at": "2026-12-10T12:15:12.298Z"
                 }
             ]
         },
@@ -9298,7 +9408,7 @@
                 }
             },
             "created_at": "2024-11-26T11:58:18.187Z",
-            "updated_at": "2026-11-16T17:48:57.079Z"
+            "updated_at": "2026-12-10T12:15:12.298Z"
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -9438,7 +9548,7 @@
                 }
             },
             "created_at": "2024-11-26T11:58:18.187Z",
-            "updated_at": "2026-11-16T17:51:32.512Z"
+            "updated_at": "2026-12-10T12:17:33.071Z"
         },
         "rawHeaders": [],
         "responseIsBinary": false
@@ -9504,6 +9614,7 @@
             },
             "resource_parameter_profile": "audience",
             "client_id_metadata_document_supported": false,
+            "client_id_metadata_document_dynamic_registration_supported": false,
             "session_cookie": {
                 "mode": "non-persistent"
             },
@@ -9511,8 +9622,7 @@
                 "22",
                 "18",
                 "12"
-            ],
-            "client_id_metadata_document_dynamic_registration_supported": false
+            ]
         },
         "rawHeaders": [],
         "responseIsBinary": false

@@ -2,7 +2,13 @@ import path from 'path';
 import fs from 'fs-extra';
 import { constants } from '../../../tools';
 import log from '../../../logger';
-import { isFile, sanitize, clearClientArrays } from '../../../utils';
+import {
+  isFile,
+  sanitize,
+  clearClientArrays,
+  exportWorkloadFederationIssuer,
+} from '../../../utils';
+import { issuersForClientExport } from '../../../tools/auth0/workloadIdentityIssuersApi';
 import { YAMLHandler } from '.';
 import YAMLContext from '..';
 import { ParsedAsset } from '../../../types';
@@ -48,6 +54,8 @@ async function dump(context: YAMLContext): Promise<ParsedClients> {
 
   let { clients } = context.assets;
   const { userAttributeProfiles, connectionProfiles } = context.assets;
+  // Captured before any await: the issuers dump replaces the asset
+  const loadedIssuers = context.assets.workloadIdentityIssuers;
 
   if (!clients) return { clients: null };
 
@@ -56,6 +64,12 @@ async function dump(context: YAMLContext): Promise<ParsedClients> {
   if (excludedClients.length) {
     clients = clients.filter((client) => !excludedClients.includes(client.name ?? ''));
   }
+
+  const workloadIdentityIssuers = await issuersForClientExport(
+    context.mgmtClient,
+    clients,
+    loadedIssuers
+  );
 
   // map ids to names for user attribute profiles and connection profiles
   clients = clients.map((client) => {
@@ -141,7 +155,9 @@ async function dump(context: YAMLContext): Promise<ParsedClients> {
             const hasAnyCredentials = Object.values(
               client.client_authentication_methods as Record<string, any>
             ).some((method: any) => method?.credentials?.length > 0);
-            if (!hasAnyCredentials) {
+            exportWorkloadFederationIssuer(client, workloadIdentityIssuers);
+            // workload_federation carries no credentials, only the issuer and rules
+            if (!hasAnyCredentials && !client.client_authentication_methods.workload_federation) {
               delete client.client_authentication_methods;
             }
           }

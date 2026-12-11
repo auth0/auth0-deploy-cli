@@ -4,7 +4,7 @@ import { expect } from 'chai';
 
 import Context from '../../../src/context/yaml';
 import handler from '../../../src/context/yaml/handlers/clients';
-import { cleanThenMkdir, testDataDir, mockMgmtClient } from '../../utils';
+import { cleanThenMkdir, testDataDir, mockMgmtClient, mockPagedData } from '../../utils';
 
 describe('#YAML context clients', () => {
   it('should process clients', async () => {
@@ -394,6 +394,80 @@ describe('#YAML context clients', () => {
       client_authentication_methods: {},
       organization_require_behavior: 'no_prompt',
     });
+  });
+
+  it('should dump workload_federation clients with the issuer exported by URL', async () => {
+    const context = new Context({ AUTH0_INPUT_FILE: './test.yml' }, mockMgmtClient());
+
+    context.assets.workloadIdentityIssuers = [
+      { id: 'wii_github', issuer: 'https://token.actions.githubusercontent.com' },
+    ];
+    context.assets.clients = [
+      {
+        name: 'workloadClient',
+        client_authentication_methods: {
+          workload_federation: {
+            issuer_id: 'wii_github',
+            rules: [{ claim: 'repository', pattern: 'acme/*' }],
+          },
+        },
+      },
+      {
+        name: 'unknownIssuerClient',
+        client_authentication_methods: { workload_federation: { issuer_id: 'wii_unknown' } },
+      },
+      { name: 'emptyWorkloadClient', client_authentication_methods: { workload_federation: {} } },
+    ];
+
+    const dumped = await handler.dump(context);
+
+    expect(dumped.clients[0].client_authentication_methods).to.deep.equal({
+      workload_federation: {
+        issuer_id: 'https://token.actions.githubusercontent.com',
+        rules: [{ claim: 'repository', pattern: 'acme/*' }],
+      },
+    });
+    expect(dumped.clients[1].client_authentication_methods.workload_federation.issuer_id).to.equal(
+      'wii_unknown'
+    );
+    expect(dumped.clients[2].client_authentication_methods).to.deep.equal({
+      workload_federation: {},
+    });
+  });
+
+  const workloadClient = () => ({
+    name: 'workloadClient',
+    client_authentication_methods: { workload_federation: { issuer_id: 'wii_github' } },
+  });
+
+  it('should list the issuers to export the issuer by URL when they were not loaded', async () => {
+    const mgmt = mockMgmtClient();
+    mgmt.workloadIdentityIssuers.list = (params) =>
+      mockPagedData(params, 'workload_identity_issuers', [
+        { id: 'wii_github', issuer: 'https://token.actions.githubusercontent.com' },
+      ]);
+    const context = new Context({ AUTH0_INPUT_FILE: './test.yml' }, mgmt);
+    context.assets.clients = [workloadClient()];
+
+    const dumped = await handler.dump(context);
+
+    expect(dumped.clients[0].client_authentication_methods.workload_federation.issuer_id).to.equal(
+      'https://token.actions.githubusercontent.com'
+    );
+  });
+
+  it('should keep the issuer id when the issuers cannot be listed', async () => {
+    const mgmt = mockMgmtClient();
+    mgmt.workloadIdentityIssuers.list = () =>
+      Promise.reject(Object.assign(new Error('Insufficient scope'), { statusCode: 403 }));
+    const context = new Context({ AUTH0_INPUT_FILE: './test.yml' }, mgmt);
+    context.assets.clients = [workloadClient()];
+
+    const dumped = await handler.dump(context);
+
+    expect(dumped.clients[0].client_authentication_methods.workload_federation.issuer_id).to.equal(
+      'wii_github'
+    );
   });
 
   it('should process clients with token_exchange', async () => {

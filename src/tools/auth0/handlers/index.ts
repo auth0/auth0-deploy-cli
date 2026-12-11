@@ -51,6 +51,8 @@ import * as variations from './variations';
 import * as segments from './segments';
 import * as experiments from './experiments';
 import * as portals from './portals';
+import * as workloadIdentityIssuers from './workloadIdentityIssuers';
+import * as workloadIdentityIssuersCleanup from './workloadIdentityIssuersCleanup';
 import * as clientAuthCredentials from './clientAuthCredentials';
 import * as clientAuthCredentialsPre from './clientAuthCredentialsPre';
 import * as agents from './agents';
@@ -113,11 +115,13 @@ const auth0ApiHandlers: { [key in AssetTypes]: any } = {
   segments,
   experiments,
   portals,
+  workloadIdentityIssuers,
   clientAuthCredentials,
   agents,
   // clientAuthCredentialsPre is a deploy-only pre-pass handler (order 40) — not a user-facing
   // asset type so it is not in AssetTypes, but must be registered here to run during deploy.
-  ...{ clientAuthCredentialsPre },
+  // workloadIdentityIssuersCleanup is the deploy-only delete pass (order 55) of workloadIdentityIssuers.
+  ...{ clientAuthCredentialsPre, workloadIdentityIssuersCleanup },
 };
 
 export default auth0ApiHandlers as {

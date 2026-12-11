@@ -8,6 +8,8 @@ import { getConnectionProfile } from './connectionProfiles';
 import { getUserAttributeProfiles } from './userAttributeProfiles';
 import log from '../../../logger';
 import { shouldExcludeThirdPartyClients, writeSkippingUnavailableFields } from '../../utils';
+import ValidationError from '../../validationError';
+import { resolveWorkloadFederationIssuers } from '../workloadIdentityIssuersApi';
 
 const multiResourceRefreshTokenPoliciesSchema = {
   type: ['array', 'null'],
@@ -781,6 +783,9 @@ export default class ClientHandler extends DefaultAPIHandler {
       // agent_id is stripped from payloads, so it is never a change
       ignoreDryRunFields: ['agent_id'],
       stripCreateFields: [
+        // Read-only timestamps an export carries; Workload Federation clients reject them on create
+        'created_at',
+        'updated_at',
         'external_metadata_type',
         'external_metadata_created_by',
         'external_metadata_status',
@@ -869,6 +874,9 @@ export default class ClientHandler extends DefaultAPIHandler {
     });
 
     const filterClients = this.getManagedClientFilter(assets);
+    await this.assertWorkloadFederationNotAddedToExisting(
+      filterClients(changes.update as Client[])
+    );
     return {
       del: filterClients(changes.del as Client[]),
       update: filterClients(changes.update as Client[]),
@@ -961,11 +969,15 @@ export default class ClientHandler extends DefaultAPIHandler {
       );
     }
 
+    // Excluded clients are never written, so they must not fail the import
+    const filterClients = this.getManagedClientFilter(assets);
+    await resolveWorkloadFederationIssuers(this.client, filterClients(clients), {
+      requireMatch: true,
+    });
     assets.clients = await this.sanitizeMapClientReferences(this.client, clients);
 
     const { del, update, create, conflicts } = await this.calcChanges(assets);
-
-    const filterClients = this.getManagedClientFilter(assets);
+    await this.assertWorkloadFederationNotAddedToExisting(filterClients(update as Client[]));
 
     // Sanitize client fields
     const sanitizeClientFields = (list: Client[]): Client[] => {
@@ -988,7 +1000,8 @@ export default class ClientHandler extends DefaultAPIHandler {
         }
 
         // Strip client_authentication_methods — the clientAuthCredentials handler (order 70)
-        // owns this field entirely. Auth0 rejects credential objects with name/credential_type in PATCH.
+        // owns this field, except workload_federation, which is sent with the client (below).
+        // Auth0 rejects credential objects with name/credential_type in PATCH.
         // Strip token_endpoint_auth_method only when client_authentication_methods is present in config:
         // Auth0 rejects it in PATCH while a client has active credentials. For these clients the
         // clientAuthCredentials handler (order 70) owns token_endpoint_auth_method too.
@@ -997,7 +1010,17 @@ export default class ClientHandler extends DefaultAPIHandler {
         if (item.client_authentication_methods) {
           delete item.token_endpoint_auth_method;
         }
+        // workload_federation has no credentials and can only be set when the client is created,
+        // so it is sent with the client instead. The API rejects empty or null rules; omitting
+        // them is what clears them.
+        const workloadFederation = item.client_authentication_methods?.workload_federation;
         delete item.client_authentication_methods;
+        if (workloadFederation) {
+          const { rules, ...withoutRules } = workloadFederation;
+          item.client_authentication_methods = {
+            workload_federation: rules?.length ? workloadFederation : withoutRules,
+          };
+        }
 
         // token_vault_privileged_access requires tenant-specific credential ids that
         // the Deploy CLI never persists. Strip the whole object on write so we neither
@@ -1169,6 +1192,33 @@ export default class ClientHandler extends DefaultAPIHandler {
     }
 
     return client;
+  }
+
+  // The API only accepts workload_federation when a client is created and rejects it on an existing
+  // client with a different authentication method, so fail before any client is written.
+  private async assertWorkloadFederationNotAddedToExisting(updates: Client[]): Promise<void> {
+    const withWorkloadFederation = updates.filter(
+      (client) => client.client_authentication_methods?.workload_federation
+    );
+    if (withWorkloadFederation.length === 0) return;
+
+    const existing = (await this.getType()) || [];
+    const names = withWorkloadFederation
+      .filter(
+        (client) =>
+          !existing.find((c) =>
+            client.client_id ? c.client_id === client.client_id : c.name === client.name
+          )?.client_authentication_methods?.workload_federation
+      )
+      .map((client) => `"${client.name}"`);
+
+    if (names.length > 0) {
+      throw new ValidationError(
+        `Cannot set client_authentication_methods.workload_federation on existing client(s) ${names.join(
+          ', '
+        )}. Workload Federation can only be set when a client is created, and the authentication method of a client cannot be changed afterwards.`
+      );
+    }
   }
 
   // convert names back to IDs for client reference-based configuration

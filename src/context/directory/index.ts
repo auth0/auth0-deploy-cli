@@ -129,6 +129,9 @@ export default class DirectoryContext {
     // Copy user attribute profiles with their IDs for use by self-service profiles mapping
     this.assets.userAttributeProfilesWithId = [...(this.assets.userAttributeProfiles || [])];
 
+    // Copy workload identity issuers with their IDs to export the issuer of a client by URL
+    this.assets.workloadIdentityIssuersWithId = [...(this.assets.workloadIdentityIssuers || [])];
+
     // Optionally Strip identifiers
     if (!this.config.AUTH0_EXPORT_IDENTIFIERS) {
       this.assets = stripIdentifiers(auth0, this.assets);
