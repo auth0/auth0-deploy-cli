@@ -1730,6 +1730,27 @@ organizations:
 
 > **Note:** When exporting, `client_id` values are resolved to client **names** for portability across environments. On deploy, names are resolved back to IDs. The M2M application used by the deploy CLI requires the `read:organization_clients`, `create:organization_clients`, `update:organization_clients`, and `delete:organization_clients` scopes.
 
+### Organization Template (`organization_template`)
+
+> **Early Access** — requires Organization Templates to be enabled on the tenant.
+
+`organization_template` is the **name** of the [organization template](#organization-templates) explicitly assigned to the organization. On deploy it is resolved to the template ID, so templates created in the same deploy can be assigned.
+
+- Set it to a template name to assign that template. Any existing assignment is replaced.
+- Set it to `null` to unassign the current template. The organization then uses the tenant's default template.
+- Omit it to leave the organization's assignment unchanged.
+
+On export, `organization_template` is only written for organizations that have a template explicitly assigned. Organizations that fall back to the tenant's default template have no `organization_template`.
+
+```yaml
+organizations:
+  - name: my-organization
+    display_name: My Organization
+    organization_template: Enterprise Template
+```
+
+> **Note:** Assigning and unassigning templates requires the `update:organizations` scope. Reading assignments on export requires `read:organization_templates`; without it, `organization_template` is left out of the export.
+
 ## PhoneProviders
 
 When managing phone providers, credentials are never exported.
@@ -1836,6 +1857,19 @@ The `cross_app_access_resource_app` field controls whether organization admins m
 - `cross_app_access_resource_app.status.default_value` (`"enabled"` | `"disabled"`): The default Cross App Access resource app status.
 - `cross_app_access_resource_app.status.allowed_values` (array of `"enabled"` | `"disabled"`): The allowed status values.
 
+`enabled_features` accepts `scim`, `universal_logout` and `directory_sync`, both at the root and in `strategy_overrides`. Profiles created without `enabled_features` get all three by default.
+
+The `provisioning` field configures provisioning for connections created from the profile. It can also be set per strategy in `strategy_overrides.<strategy>.provisioning`, which replaces the root value for that strategy.
+
+- `provisioning.scim.tokens.scopes` (array of `get:users` | `post:users` | `patch:users` | `delete:users` | `put:users`): Scopes granted to SCIM tokens.
+- `provisioning.scim.tokens.default_expiry` (integer seconds, or `null` for no expiry): Must be ≤ `max_allowed_expiry`, and cannot be `null` when `max_allowed_expiry` is set.
+- `provisioning.scim.tokens.max_allowed_expiry` (integer seconds of at least 900, or `null` for no maximum).
+- `provisioning.google_workspace.sync_users` (boolean).
+
+If `provisioning` is omitted on create, the API defaults it to all five SCIM scopes with no expiry. Set it to `null` to reset it to that default.
+
+> **Early Access** — `domain_aliases_config.domain_verification` (`none` | `optional` | `required`) configures domain verification for connections created from the profile. It requires the feature to be enabled on the tenant; otherwise the Management API rejects the whole profile create or update. Set it to `null` to remove it.
+
 ### YAML Example
 
 ```yaml
@@ -1849,6 +1883,18 @@ connectionProfiles:
     enabled_features:
       - scim
       - universal_logout
+      - directory_sync
+    provisioning:
+      scim:
+        tokens:
+          scopes:
+            - get:users
+            - post:users
+            - patch:users
+          default_expiry: 86400
+          max_allowed_expiry: 2592000
+    domain_aliases_config:
+      domain_verification: required
     cross_app_access_resource_app:
       status:
         default_value: 'enabled'
@@ -1863,6 +1909,10 @@ connectionProfiles:
         enabled_features:
           - scim
           - universal_logout
+      google-apps:
+        provisioning:
+          google_workspace:
+            sync_users: true
   - name: 'Basic Connection Profile'
     organization:
       show_as_button: 'optional'
@@ -1883,7 +1933,19 @@ File: `./connection-profiles/Enterprise SSO Profile.json`
     "assign_membership_on_login": "required"
   },
   "connection_name_prefix_template": "org-{organization_name}",
-  "enabled_features": ["scim", "universal_logout"],
+  "enabled_features": ["scim", "universal_logout", "directory_sync"],
+  "provisioning": {
+    "scim": {
+      "tokens": {
+        "scopes": ["get:users", "post:users", "patch:users"],
+        "default_expiry": 86400,
+        "max_allowed_expiry": 2592000
+      }
+    }
+  },
+  "domain_aliases_config": {
+    "domain_verification": "required"
+  },
   "cross_app_access_resource_app": {
     "status": {
       "default_value": "enabled",
@@ -1995,6 +2057,94 @@ clients:
 **Note**: `okta_oin_listing_url` must be an `https` URL on an `okta.com` domain with no query string or fragment. If it is omitted from `express_configuration`, any existing value is cleared on deploy. The property is only accepted when the feature is enabled on the tenant; otherwise the Management API rejects the whole client create or update, not just this field.
 
 For more details, see the [Management API documentation](https://auth0.com/docs/api/management/v2/self-service-profiles/get-self-service-profiles).
+
+## Organization Templates
+
+> **Early Access** — requires Organization Templates to be enabled on the tenant. The M2M application used by the deploy CLI requires the `read:organization_templates`, `create:organization_templates` and `update:organization_templates` scopes. Without them, organization templates are skipped on export.
+
+Organization templates define the My Organization settings shared by the organizations that use them. Organizations use their [explicitly assigned template](#organization-template-organization_template), or the tenant's default template (`is_default: true`) when none is assigned. Templates are matched by `name`.
+
+| Field                                 | Required on create | Description                                                                                                                                        |
+| ------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                | yes                | Template name.                                                                                                                                     |
+| `organization_deletion_behavior`      | yes                | `allow` or `allow_if_empty`.                                                                                                                       |
+| `enforce_permission_ceiling`          | yes                | Enforce the permission ceiling for organizations using this template.                                                                              |
+| `enforce_self_assignment_restriction` | yes                | Enforce self-assignment restrictions for organizations using this template.                                                                        |
+| `is_default`                          | no                 | Whether this is the tenant's default template. Only one template can be the default; setting it on one template clears it on the previous default. |
+| `connection_deletion_behavior`        | no                 | `allow` (default) or `allow_if_empty`.                                                                                                             |
+| `connection_profile_id`               | no                 | **Name** of a [connection profile](#connection-profiles). `null` removes it.                                                                       |
+| `user_attribute_profile_id`           | no                 | **Name** of a user attribute profile. `null` removes it.                                                                                           |
+| `invitation_landing_client_id`        | no                 | **Name** of the client used for the invitation landing page. `null` removes it.                                                                    |
+| `allowed_strategies`                  | no                 | Allowed enterprise strategies: `adfs`, `google-apps`, `oidc`, `okta`, `pingfederate`, `samlp`, `waad`.                                             |
+| `admin_roles_assignment`              | no                 | **Names** of tenant roles assigned to the user who creates an organization.                                                                        |
+| `use_for_organization_discovery`      | no                 | `{ default_value, allowed_values }` of booleans. `default_value` must be in `allowed_values` when `allowed_values` is not empty.                   |
+| `third_party_client_access`           | no                 | `{ default_value, allowed_values }` of `block` / `allow`. `default_value` must be in `allowed_values`.                                             |
+
+References to connection profiles, user attribute profiles, clients and roles are exported by **name** and resolved back to IDs on deploy, so the same config works across tenants. Values that do not match a name on the target tenant are sent unchanged, so raw IDs also work.
+
+Updates are merged into the existing template: a field you omit keeps its current value. To remove `connection_profile_id`, `user_attribute_profile_id` or `invitation_landing_client_id`, set it to `null`.
+
+`role_visibility_policy` is not supported yet. It is gated separately on the tenant and is not yet in the Management API SDK.
+
+> **Note:** The Management API does not support deleting organization templates. Templates that exist on the tenant but not in your config are reported in a warning and left unchanged, even when `AUTH0_ALLOW_DELETE` is `true`. A tenant can have at most 100 templates.
+
+### YAML Example
+
+```yaml
+# Contents of ./tenant.yaml
+organizationTemplates:
+  - name: 'Enterprise Template'
+    is_default: true
+    organization_deletion_behavior: allow_if_empty
+    connection_deletion_behavior: allow_if_empty
+    enforce_permission_ceiling: true
+    enforce_self_assignment_restriction: true
+    connection_profile_id: 'Enterprise SSO Profile'
+    user_attribute_profile_id: 'My User Attribute Profile'
+    invitation_landing_client_id: 'My App'
+    allowed_strategies:
+      - okta
+      - samlp
+    admin_roles_assignment:
+      - 'Org Admin'
+    use_for_organization_discovery:
+      default_value: false
+      allowed_values:
+        - false
+        - true
+    third_party_client_access:
+      default_value: block
+      allowed_values:
+        - block
+```
+
+### Directory Example
+
+File: `./organization-templates/Enterprise Template.json`
+
+```json
+{
+  "name": "Enterprise Template",
+  "is_default": true,
+  "organization_deletion_behavior": "allow_if_empty",
+  "connection_deletion_behavior": "allow_if_empty",
+  "enforce_permission_ceiling": true,
+  "enforce_self_assignment_restriction": true,
+  "connection_profile_id": "Enterprise SSO Profile",
+  "user_attribute_profile_id": "My User Attribute Profile",
+  "invitation_landing_client_id": "My App",
+  "allowed_strategies": ["okta", "samlp"],
+  "admin_roles_assignment": ["Org Admin"],
+  "use_for_organization_discovery": {
+    "default_value": false,
+    "allowed_values": [false, true]
+  },
+  "third_party_client_access": {
+    "default_value": "block",
+    "allowed_values": ["block"]
+  }
+}
+```
 
 ## Self-Service Profiles
 

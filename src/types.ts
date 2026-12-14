@@ -178,6 +178,7 @@ export type Assets = Partial<{
   userAttributeProfiles: UserAttributeProfile[] | null;
   userAttributeProfilesWithId: UserAttributeProfile[] | null;
   connectionProfiles: Asset[] | null;
+  organizationTemplates: Asset[] | null;
   clientProfiles: Asset[] | null;
   tokenExchangeProfiles: TokenExchangeProfile[] | null;
   rateLimitPolicies: RateLimitPolicy[] | null;
@@ -256,6 +257,7 @@ export type AssetTypes =
   | 'networkACLs'
   | 'userAttributeProfiles'
   | 'connectionProfiles'
+  | 'organizationTemplates'
   | 'clientProfiles'
   | 'tokenExchangeProfiles'
   | 'supplementalSignals'

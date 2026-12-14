@@ -41,6 +41,7 @@ import * as networkACLKeys from './networkACLKeys';
 import * as networkACLs from './networkACLs';
 import * as userAttributeProfiles from './userAttributeProfiles';
 import * as connectionProfiles from './connectionProfiles';
+import * as organizationTemplates from './organizationTemplates';
 import * as clientProfiles from './clientProfiles';
 import * as tokenExchangeProfiles from './tokenExchangeProfiles';
 import * as supplementalSignals from './supplementalSignals';
@@ -103,6 +104,7 @@ const auth0ApiHandlers: { [key in AssetTypes]: any } = {
   networkACLs,
   userAttributeProfiles,
   connectionProfiles,
+  organizationTemplates,
   clientProfiles,
   tokenExchangeProfiles,
   supplementalSignals,

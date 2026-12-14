@@ -260,6 +260,9 @@ export function mockMgmtClient() {
     connectionProfiles: {
       list: (params) => mockPagedData(params, 'connectionProfiles', []),
     },
+    organizationTemplates: {
+      list: (params) => mockPagedData(params, 'organizationTemplates', []),
+    },
     clientProfiles: {
       list: (params) => mockPagedData(params, 'clientProfiles', []),
     },

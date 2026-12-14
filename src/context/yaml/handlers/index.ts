@@ -40,6 +40,7 @@ import networkACLKeys from './networkACLKeys';
 import networkACLs from './networkACLs';
 import userAttributeProfiles from './userAttributeProfiles';
 import connectionProfiles from './connectionProfiles';
+import organizationTemplates from './organizationTemplates';
 import clientProfiles from './clientProfiles';
 import tokenExchangeProfiles from './tokenExchangeProfiles';
 import supplementalSignals from './supplementalSignals';
@@ -106,6 +107,7 @@ const yamlHandlers: { [key in AssetTypes]: YAMLHandler<{ [key: string]: unknown 
   networkACLs,
   userAttributeProfiles,
   connectionProfiles,
+  organizationTemplates,
   clientProfiles,
   tokenExchangeProfiles,
   supplementalSignals,

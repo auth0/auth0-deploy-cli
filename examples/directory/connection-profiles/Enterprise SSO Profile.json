@@ -7,8 +7,25 @@
   "connection_name_prefix_template": "org-{org_name}",
   "enabled_features": [
     "scim",
-    "universal_logout"
+    "universal_logout",
+    "directory_sync"
   ],
+  "provisioning": {
+    "scim": {
+      "tokens": {
+        "scopes": [
+          "get:users",
+          "post:users",
+          "patch:users"
+        ],
+        "default_expiry": 86400,
+        "max_allowed_expiry": 2592000
+      }
+    }
+  },
+  "domain_aliases_config": {
+    "domain_verification": "required"
+  },
   "strategy_overrides": {
     "samlp": {
       "enabled_features": [

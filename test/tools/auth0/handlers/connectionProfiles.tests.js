@@ -79,6 +79,77 @@ describe('#connectionProfiles handler', () => {
       ]);
       expect(valid).to.equal(false);
     });
+
+    it('should pass validation with directory_sync in enabled_features (API default)', () => {
+      const valid = ajv.validate(connectionProfiles.schema, [
+        {
+          name: 'someProfile',
+          enabled_features: ['scim', 'universal_logout', 'directory_sync'],
+          strategy_overrides: {
+            okta: { enabled_features: ['directory_sync'] },
+          },
+        },
+      ]);
+      expect(valid).to.equal(true);
+      expect(ajv.errors).to.be.null;
+    });
+
+    it('should fail validation with an unknown enabled_features value', () => {
+      const valid = ajv.validate(connectionProfiles.schema, [
+        { name: 'someProfile', enabled_features: ['scim', 'not_a_feature'] },
+      ]);
+      expect(valid).to.equal(false);
+    });
+
+    it('should pass validation with provisioning and domain_aliases_config', () => {
+      const valid = ajv.validate(connectionProfiles.schema, [
+        {
+          name: 'someProfile',
+          provisioning: {
+            scim: {
+              tokens: {
+                scopes: ['get:users', 'post:users'],
+                default_expiry: 3600,
+                max_allowed_expiry: null,
+              },
+            },
+            google_workspace: { sync_users: true },
+          },
+          strategy_overrides: {
+            okta: {
+              provisioning: { scim: { tokens: { scopes: ['get:users'] } } },
+            },
+          },
+          domain_aliases_config: { domain_verification: 'required' },
+        },
+      ]);
+      expect(valid).to.equal(true);
+      expect(ajv.errors).to.be.null;
+    });
+
+    it('should pass validation with null provisioning and domain_aliases_config', () => {
+      const valid = ajv.validate(connectionProfiles.schema, [
+        { name: 'someProfile', provisioning: null, domain_aliases_config: null },
+      ]);
+      expect(valid).to.equal(true);
+    });
+
+    it('should fail validation with an unknown provisioning scope', () => {
+      const valid = ajv.validate(connectionProfiles.schema, [
+        {
+          name: 'someProfile',
+          provisioning: { scim: { tokens: { scopes: ['get:groups'] } } },
+        },
+      ]);
+      expect(valid).to.equal(false);
+    });
+
+    it('should fail validation with an unknown domain_verification value', () => {
+      const valid = ajv.validate(connectionProfiles.schema, [
+        { name: 'someProfile', domain_aliases_config: { domain_verification: 'sometimes' } },
+      ]);
+      expect(valid).to.equal(false);
+    });
   });
 
   describe('#connectionProfiles validate', () => {
@@ -165,6 +236,39 @@ describe('#connectionProfiles handler', () => {
       await stageFn.apply(handler, [
         { connectionProfiles: [{ name: 'someProfile', enabled_features: ['scim'] }] },
       ]);
+    });
+
+    it('should send directory_sync, provisioning and domain_aliases_config on update', async () => {
+      const desired = {
+        name: 'someProfile',
+        enabled_features: ['scim', 'directory_sync'],
+        provisioning: {
+          scim: {
+            tokens: { scopes: ['get:users'], default_expiry: 7200, max_allowed_expiry: null },
+          },
+        },
+        domain_aliases_config: { domain_verification: 'optional' },
+      };
+      let updatePayload;
+      const auth0 = {
+        connectionProfiles: {
+          create: () => Promise.resolve({ data: [] }),
+          update: (id, data) => {
+            updatePayload = data;
+            return Promise.resolve({ data });
+          },
+          delete: () => Promise.resolve({ data: [] }),
+          list: (params) =>
+            mockPagedData(params, 'connectionProfiles', [{ id: 'cp_123', name: 'someProfile' }]),
+        },
+        pool,
+      };
+
+      const handler = new connectionProfiles.default({ client: pageClient(auth0), config });
+      const stageFn = Object.getPrototypeOf(handler).processChanges;
+
+      await stageFn.apply(handler, [{ connectionProfiles: [{ ...desired }] }]);
+      expect(updatePayload).to.deep.include(desired);
     });
 
     it('should delete connectionProfile', async () => {

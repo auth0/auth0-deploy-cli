@@ -628,6 +628,20 @@ connectionProfiles:
     enabled_features:
       - scim
       - universal_logout
+      - directory_sync
+    # SCIM token settings for connections created from this profile (null expiry = never expires)
+    provisioning:
+      scim:
+        tokens:
+          scopes:
+            - get:users
+            - post:users
+            - patch:users
+          default_expiry: 86400
+          max_allowed_expiry: 2592000
+    # Requires this feature to be enabled on the tenant. Allowed values: none, optional, required
+    domain_aliases_config:
+      domain_verification: required
     strategy_overrides:
       samlp:
         enabled_features:
@@ -642,6 +656,34 @@ connectionProfiles:
       assign_membership_on_login: "optional"
     enabled_features:
       - scim
+
+# Requires Organization Templates to be enabled on the tenant.
+# Templates cannot be deleted through the Management API.
+organizationTemplates:
+  - name: "Enterprise Template"
+    is_default: true
+    organization_deletion_behavior: allow_if_empty
+    connection_deletion_behavior: allow
+    enforce_permission_ceiling: true
+    enforce_self_assignment_restriction: true
+    # References are by name and resolved to IDs on deploy
+    connection_profile_id: "Enterprise SSO Profile"
+    user_attribute_profile_id: "My User Attribute Profile"
+    invitation_landing_client_id: "My SPA"
+    admin_roles_assignment:
+      - Admin
+    allowed_strategies:
+      - okta
+      - samlp
+    use_for_organization_discovery:
+      default_value: false
+      allowed_values:
+        - false
+        - true
+    third_party_client_access:
+      default_value: block
+      allowed_values:
+        - block
 
 clientProfiles:
   - name: "CIMD Client Profile"
@@ -817,6 +859,9 @@ organizations:
     # Requires this feature to be enabled on the tenant.
     # Allowed values: allow, block (defaults to block)
     third_party_client_access: block
+    # Name of the explicitly assigned organization template (null unassigns it).
+    # Requires Organization Templates to be enabled on the tenant.
+    organization_template: "Enterprise Template"
     # Controls whether org-to-app entitlement is active for this organization.
     # Requires this feature to be enabled on the tenant.
     is_app_entitlement_active: false

@@ -1,9 +1,18 @@
 import { PromisePoolExecutor } from 'promise-pool-executor';
-import pageClient from '../../../../src/tools/auth0/client';
+import basePageClient from '../../../../src/tools/auth0/client';
 
 const { expect } = require('chai');
 const organizations = require('../../../../src/tools/auth0/handlers/organizations');
 const { mockPagedData } = require('../../../utils');
+
+// Tenants without organization templates; tests that need templates pass their own organizationTemplates.
+const pageClient = (client) =>
+  basePageClient({
+    organizationTemplates: {
+      list: (params) => mockPagedData(params, 'organization_templates', []),
+    },
+    ...client,
+  });
 
 const pool = new PromisePoolExecutor({
   concurrencyLimit: 3,
@@ -2327,6 +2336,203 @@ describe('#organizations handler', () => {
 
       expect(apiCalls).to.deep.equal([]);
       expect(handler.updated).to.equal(0);
+    });
+  });
+
+  describe('#organizations organization templates', () => {
+    const templates = [
+      { id: 'ort_a', name: 'Template A' },
+      { id: 'ort_b', name: 'Template B' },
+    ];
+
+    // assignedTo maps template ID to the organization IDs explicitly assigned to it
+    function makeAuth0({ assignedTo = {}, calls = [], templatesList } = {}) {
+      return {
+        organizations: {
+          create: (data) => Promise.resolve({ id: 'org_new', ...data }),
+          update: () => Promise.resolve({}),
+          delete: () => Promise.resolve([]),
+          // copy: getType mutates the listed organizations
+          list: (params) => mockPagedData(params, 'organizations', [{ ...sampleOrg }]),
+          connections: { list: () => ({ data: [], hasNextPage: () => false }) },
+          clientGrants: { list: () => ({ data: [], hasNextPage: () => false }) },
+          discoveryDomains: { list: () => ({ data: [], hasNextPage: () => false }) },
+          clients: { list: () => ({ data: [], hasNextPage: () => false }) },
+          organizationTemplate: {
+            assignOrganizationTemplate: (orgId, templateId) => {
+              calls.push(['assign', orgId, templateId]);
+              return Promise.resolve();
+            },
+            unassignOrganizationTemplate: (orgId, templateId) => {
+              calls.push(['unassign', orgId, templateId]);
+              return Promise.resolve();
+            },
+          },
+        },
+        organizationTemplates: {
+          list:
+            templatesList ||
+            ((params) => mockPagedData(params, 'organization_templates', templates)),
+          listOrganizations: (templateId) => ({
+            data: (assignedTo[templateId] || []).map((id) => ({ id })),
+            hasNextPage: () => false,
+          }),
+        },
+        connections: { list: (params) => mockPagedData(params, 'connections', []) },
+        clients: { list: (params) => mockPagedData(params, 'clients', sampleClients) },
+        clientGrants: {
+          list: (params) => mockPagedData(params, 'client_grants', [sampleClientGrant]),
+        },
+        pool,
+      };
+    }
+
+    const desiredOrg = (extra = {}) => ({
+      name: sampleOrg.name,
+      display_name: sampleOrg.display_name,
+      connections: [],
+      client_grants: [],
+      ...extra,
+    });
+
+    const process = async (auth0, orgs) => {
+      const handler = new organizations.default({ client: pageClient(auth0), config });
+      const stageFn = Object.getPrototypeOf(handler).processChanges;
+      await stageFn.apply(handler, [{ organizations: orgs }]);
+      return handler;
+    };
+
+    it('should export the assigned template by name', async () => {
+      const handler = new organizations.default({
+        client: pageClient(makeAuth0({ assignedTo: { ort_b: [sampleOrg.id] } })),
+        config,
+      });
+      const [org] = await handler.getType();
+      expect(org.organization_template).to.equal('Template B');
+    });
+
+    it('should omit organization_template when no template is assigned', async () => {
+      const handler = new organizations.default({ client: pageClient(makeAuth0()), config });
+      const [org] = await handler.getType();
+      expect(org).to.not.have.property('organization_template');
+    });
+
+    it('should export organizations when organization templates are unavailable', async () => {
+      const handler = new organizations.default({
+        client: pageClient(
+          makeAuth0({
+            templatesList: () => {
+              const err = new Error('Insufficient scope');
+              err.statusCode = 403;
+              return Promise.reject(err);
+            },
+          })
+        ),
+        config,
+      });
+      const [org] = await handler.getType();
+      expect(org.name).to.equal(sampleOrg.name);
+      expect(org).to.not.have.property('organization_template');
+    });
+
+    it('should assign a template on update', async () => {
+      const calls = [];
+      const handler = await process(makeAuth0({ calls }), [
+        desiredOrg({ organization_template: 'Template A' }),
+      ]);
+      expect(calls).to.deep.equal([['assign', sampleOrg.id, 'ort_a']]);
+      expect(handler.updated).to.equal(1);
+    });
+
+    it('should replace the assigned template on update', async () => {
+      const calls = [];
+      await process(makeAuth0({ calls, assignedTo: { ort_a: [sampleOrg.id] } }), [
+        desiredOrg({ organization_template: 'Template B' }),
+      ]);
+      expect(calls).to.deep.equal([['assign', sampleOrg.id, 'ort_b']]);
+    });
+
+    it('should accept a template ID instead of a name', async () => {
+      const calls = [];
+      await process(makeAuth0({ calls }), [desiredOrg({ organization_template: 'ort_b' })]);
+      expect(calls).to.deep.equal([['assign', sampleOrg.id, 'ort_b']]);
+    });
+
+    it('should not call the API when the assignment is unchanged', async () => {
+      const calls = [];
+      const handler = await process(makeAuth0({ calls, assignedTo: { ort_a: [sampleOrg.id] } }), [
+        desiredOrg({ organization_template: 'Template A' }),
+      ]);
+      expect(calls).to.deep.equal([]);
+      expect(handler.updated).to.equal(0);
+    });
+
+    it('should unassign the template when organization_template is null', async () => {
+      const calls = [];
+      await process(makeAuth0({ calls, assignedTo: { ort_a: [sampleOrg.id] } }), [
+        desiredOrg({ organization_template: null }),
+      ]);
+      expect(calls).to.deep.equal([['unassign', sampleOrg.id, 'ort_a']]);
+    });
+
+    it('should leave the assignment alone when organization_template is not set', async () => {
+      const calls = [];
+      let templatesListed = false;
+      await process(
+        makeAuth0({
+          calls,
+          assignedTo: { ort_a: [sampleOrg.id] },
+          templatesList: (params) => {
+            templatesListed = true;
+            return mockPagedData(params, 'organization_templates', templates);
+          },
+        }),
+        [desiredOrg()]
+      );
+      expect(calls).to.deep.equal([]);
+      // Listed once by getType for the export mapping; not again for assignment
+      expect(templatesListed).to.equal(true);
+    });
+
+    it('should assign a template after creating an organization', async () => {
+      const calls = [];
+      let createPayload;
+      const auth0 = makeAuth0({ calls });
+      auth0.organizations.list = (params) => mockPagedData(params, 'organizations', []);
+      auth0.organizations.create = (data) => {
+        createPayload = data;
+        return Promise.resolve({ id: 'org_new', ...data });
+      };
+      await process(auth0, [desiredOrg({ name: 'new-org', organization_template: 'Template B' })]);
+      expect(createPayload).to.not.have.property('organization_template');
+      expect(calls).to.deep.equal([['assign', 'org_new', 'ort_b']]);
+    });
+
+    it('should fail when the template does not exist', async () => {
+      try {
+        await process(makeAuth0(), [desiredOrg({ organization_template: 'Missing Template' })]);
+        expect.fail('processChanges should have thrown');
+      } catch (err) {
+        expect(err.message).to.include('Organization template "Missing Template" was not found');
+      }
+    });
+
+    it('should fail with a clear error when organization templates are unavailable', async () => {
+      try {
+        await process(
+          makeAuth0({
+            templatesList: () => {
+              const err = new Error('feature disabled');
+              err.statusCode = 403;
+              return Promise.reject(err);
+            },
+          }),
+          [desiredOrg({ organization_template: 'Template A' })]
+        );
+        expect.fail('processChanges should have thrown');
+      } catch (err) {
+        expect(err.message).to.include('organization templates are not available on this tenant');
+      }
     });
   });
 });
