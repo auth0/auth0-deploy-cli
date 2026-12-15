@@ -2418,6 +2418,70 @@ Each event stream is stored as a separate JSON file named after the stream (e.g.
 
 For more details, see the [Management API documentation](https://auth0.com/docs/api/management/v2/event-streams/get-event-streams).
 
+## Metric Streams
+
+Metric Streams forward tenant metrics to an external monitoring destination (Datadog, any OTLP endpoint, or AWS CloudWatch). This feature is in Early Access and requires the Metric Streams feature to be enabled on the tenant; when it is not enabled, metric streams are skipped on export and import.
+
+### Schema Properties
+
+- `name` (string, required): Name of the metric stream. Used to match metric streams between the configuration and the tenant.
+- `status` (string): `enabled` or `disabled`. Defaults to `enabled` on create.
+- `subscriptions` (array, required): Metric types to forward. Each entry has a `metric_type` string (currently `auth0.api_request.count`).
+- `destination` (object, required): Destination configuration.
+  - `type` (string): `datadog`, `otlp`, or `cloudwatch`.
+  - `configuration` (object): Destination-specific settings. Every destination requires an `api_key`.
+
+| Destination  | Configuration                                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `datadog`    | `site`, `api_key`                                                                                                                             |
+| `otlp`       | `endpoint`, `api_key`, and optionally `protocol` (`http`, `grpc`), `auth_type` (`bearer`, `api_key`, `basic`), `auth_header_name`, `provider` |
+| `cloudwatch` | `region` (AWS commercial regions only), `api_key`                                                                                             |
+
+The API never returns `api_key`, so it is exported as a keyword placeholder named after the destination type (`##METRIC_STREAM_DATADOG_API_KEY##`, `##METRIC_STREAM_OTLP_API_KEY##` or `##METRIC_STREAM_CLOUDWATCH_API_KEY##`). Define it in `AUTH0_KEYWORD_REPLACE_MAPPINGS` to create a metric stream. The API validates the destination when the metric stream is created, so the key must be valid.
+
+Note: a metric stream's `destination` cannot be changed after creation. Only `name`, `status`, and `subscriptions` are updated; the `destination` is stripped from update payloads, and a warning is logged when it differs from the tenant. To change a destination, delete and recreate the metric stream.
+
+### YAML Example
+
+```yaml
+# Contents of ./tenant.yaml
+metricStreams:
+  - name: My OTLP Metric Stream
+    status: enabled
+    subscriptions:
+      - metric_type: auth0.api_request.count
+    destination:
+      type: otlp
+      configuration:
+        endpoint: https://otlp.nr-data.net:4318
+        protocol: http
+        auth_type: api_key
+        auth_header_name: api-key
+        provider: new_relic
+        api_key: '##METRIC_STREAM_OTLP_API_KEY##'
+```
+
+### Directory Example
+
+Folder: `./metric-streams/`
+
+Each metric stream is stored as a separate JSON file named after the stream (e.g. `My Datadog Metric Stream.json`):
+
+```json
+{
+  "name": "My Datadog Metric Stream",
+  "status": "enabled",
+  "subscriptions": [{ "metric_type": "auth0.api_request.count" }],
+  "destination": {
+    "type": "datadog",
+    "configuration": {
+      "site": "datadoghq.com",
+      "api_key": "##METRIC_STREAM_DATADOG_API_KEY##"
+    }
+  }
+}
+```
+
 ## Rate Limit Policies
 
 Rate Limit Policies allow you to control the rate at which clients can make authentication requests to the OAuth authentication API. Each policy targets a specific consumer selector (e.g. a specific client, all third-party clients, or a default fallback) and defines the action to take when the limit is exceeded.
