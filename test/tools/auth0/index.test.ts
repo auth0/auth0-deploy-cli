@@ -5,6 +5,7 @@ import * as calculateDryRunChanges from '../../../src/tools/calculateDryRunChang
 import * as utils from '../../../src/tools/utils';
 import { Auth0APIClient, Assets } from '../../../src/types';
 import log from '../../../src/logger';
+import { mockPagedData } from '../../utils';
 
 const mockEmptyClient = {
   prompts: {
@@ -122,6 +123,97 @@ describe('#Auth0 class', () => {
 
       expect(issuerHandlers(included)).to.have.length(2);
       expect(issuerHandlers(notIncluded)).to.have.length(0);
+    });
+  });
+
+  describe('#workload federation validation', () => {
+    const issuerUrl = 'https://token.actions.githubusercontent.com';
+    const page = (key: string, items: any[]) => (params: any) => mockPagedData(params, key, items);
+
+    const tenant = (writes: string[], clients: any[], issuers: any[]) =>
+      ({
+        clients: {
+          list: page('clients', clients),
+          create: () => writes.push('clients.create'),
+          update: () => writes.push('clients.update'),
+          delete: () => writes.push('clients.delete'),
+          credentials: { list: () => Promise.resolve([]) },
+        },
+        workloadIdentityIssuers: {
+          list: page('workload_identity_issuers', issuers),
+          create: () => writes.push('issuers.create'),
+          update: () => writes.push('issuers.update'),
+          delete: () => writes.push('issuers.delete'),
+        },
+      } as unknown as Auth0APIClient);
+
+    const config = (key: string) => ({ AUTH0_ALLOW_DELETE: true, AUTH0_CLIENT_ID: 'cli' }[key]);
+
+    it('should reject workload_federation on an existing client before the issuers are written', async () => {
+      const writes: string[] = [];
+      const auth0 = new Auth0(
+        tenant(writes, [{ client_id: 'c1', name: 'Pipeline' }], []),
+        {
+          workloadIdentityIssuers: [{ issuer: issuerUrl, jwks_uri: `${issuerUrl}/jwks` }],
+          clients: [
+            {
+              name: 'Pipeline',
+              client_authentication_methods: { workload_federation: { issuer_id: issuerUrl } },
+            },
+          ],
+        } as unknown as Assets,
+        config
+      );
+
+      let error;
+      try {
+        await auth0.validate();
+      } catch (err) {
+        error = err;
+      }
+
+      expect(error.message).to.include(
+        'Cannot set client_authentication_methods.workload_federation'
+      );
+      expect(writes).to.deep.equal([]);
+    });
+
+    it('should reject deleting an issuer a client still uses before anything is written', async () => {
+      const writes: string[] = [];
+      const auth0 = new Auth0(
+        tenant(
+          writes,
+          [
+            {
+              client_id: 'c1',
+              name: 'Pipeline',
+              client_authentication_methods: { workload_federation: { issuer_id: 'wii_1' } },
+            },
+          ],
+          [{ id: 'wii_1', issuer: issuerUrl, jwks_uri: `${issuerUrl}/jwks` }]
+        ),
+        {
+          workloadIdentityIssuers: [],
+          clients: [
+            {
+              name: 'Pipeline',
+              client_authentication_methods: { workload_federation: { issuer_id: issuerUrl } },
+            },
+          ],
+        } as unknown as Assets,
+        config
+      );
+
+      let error;
+      try {
+        await auth0.validate();
+      } catch (err) {
+        error = err;
+      }
+
+      expect(error.type).to.equal('workloadIdentityIssuers');
+      expect(error.message).to.include(`"${issuerUrl}" is used by "Pipeline"`);
+      expect(writes).to.deep.equal([]);
     });
   });
 

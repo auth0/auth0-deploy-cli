@@ -1,6 +1,7 @@
 import { Management } from 'auth0';
 import { has, isEqual, omit, pick } from 'lodash';
 import { Assets, Auth0APIClient, CalculatedChanges } from '../../../types';
+import { ConfigFunction } from '../../../configFactory';
 import { paginate } from '../client';
 import DefaultAPIHandler from './default';
 import { calculateChanges } from '../../calculateChanges';
@@ -9,7 +10,10 @@ import { getUserAttributeProfiles } from './userAttributeProfiles';
 import log from '../../../logger';
 import { shouldExcludeThirdPartyClients, writeSkippingUnavailableFields } from '../../utils';
 import ValidationError from '../../validationError';
-import { resolveWorkloadFederationIssuers } from '../workloadIdentityIssuersApi';
+import {
+  assertWorkloadFederationAvailable,
+  resolveWorkloadFederationIssuers,
+} from '../workloadIdentityIssuersApi';
 
 const multiResourceRefreshTokenPoliciesSchema = {
   type: ['array', 'null'],
@@ -652,6 +656,35 @@ export const isDynamicCimdClient = (client: Client): boolean =>
 export const excludeDynamicCimdClients = (clients: Client[]): Client[] =>
   clients.filter((client) => !isDynamicCimdClient(client));
 
+/*
+ * Keeps the clients the CLI manages, for validation, import and dry run. Filters out:
+ * - The client used to access Auth0 Management API
+ * - Clients in the exclusion list
+ * - Third-party clients when AUTH0_EXCLUDE_THIRD_PARTY_CLIENTS is enabled
+ */
+export const managedClientFilter = (
+  config: ConfigFunction,
+  assets: Assets
+): ((list: Client[]) => Client[]) => {
+  const excludedClients = (assets.exclude && assets.exclude.clients) || [];
+  const currentClient = config('AUTH0_CLIENT_ID') || '';
+  const excludeThirdParty = shouldExcludeThirdPartyClients(config);
+
+  return (list) =>
+    list.filter(
+      (item) =>
+        item.client_id !== currentClient &&
+        item.name &&
+        !excludedClients.includes(item.name) &&
+        (!excludeThirdParty || item.is_first_party)
+    );
+};
+
+// The tenant client a configured client is applied to, matched like calcChanges: client_id, then name
+export const findClientByIdOrName = <T extends Client>(list: T[], client: Client): T | undefined =>
+  list.find((c) => client.client_id && c.client_id === client.client_id) ||
+  list.find((c) => c.name === client.name);
+
 type ClientSanitizerChain = {
   sanitizeOidcLogout(): ClientSanitizerChain;
   sanitizeCrossOriginAuth(warn?: boolean): ClientSanitizerChain;
@@ -873,10 +906,7 @@ export default class ClientHandler extends DefaultAPIHandler {
       clients: this.getManagedConfigClients(clients),
     });
 
-    const filterClients = this.getManagedClientFilter(assets);
-    await this.assertWorkloadFederationNotAddedToExisting(
-      filterClients(changes.update as Client[])
-    );
+    const filterClients = managedClientFilter(this.config, assets);
     return {
       del: filterClients(changes.del as Client[]),
       update: filterClients(changes.update as Client[]),
@@ -885,25 +915,17 @@ export default class ClientHandler extends DefaultAPIHandler {
     };
   }
 
-  /*
-   * Filter out, for both import and dry run:
-   * - The client used to access Auth0 Management API
-   * - Clients in the exclusion list
-   * - Third-party clients when AUTH0_EXCLUDE_THIRD_PARTY_CLIENTS is enabled
-   */
-  private getManagedClientFilter(assets: Assets): (list: Client[]) => Client[] {
-    const excludedClients = (assets.exclude && assets.exclude.clients) || [];
-    const currentClient = this.config('AUTH0_CLIENT_ID') || '';
-    const excludeThirdParty = shouldExcludeThirdPartyClients(this.config);
+  async validate(assets: Assets): Promise<void> {
+    await super.validate(assets);
 
-    return (list) =>
-      list.filter(
-        (item) =>
-          item.client_id !== currentClient &&
-          item.name &&
-          !excludedClients.includes(item.name) &&
-          (!excludeThirdParty || item.is_first_party)
-      );
+    const { clients } = assets;
+    if (!clients) return;
+
+    // Checked here so a failure leaves the tenant untouched: the issuers handler runs before this
+    // one, and excluded clients are never written, so they must not fail the import
+    const managedClients = managedClientFilter(this.config, assets)(clients);
+    await assertWorkloadFederationAvailable(this.client, managedClients);
+    await this.assertWorkloadFederationNotAddedToExisting(managedClients);
   }
 
   async calcChanges(assets: Assets): Promise<CalculatedChanges> {
@@ -970,14 +992,13 @@ export default class ClientHandler extends DefaultAPIHandler {
     }
 
     // Excluded clients are never written, so they must not fail the import
-    const filterClients = this.getManagedClientFilter(assets);
+    const filterClients = managedClientFilter(this.config, assets);
     await resolveWorkloadFederationIssuers(this.client, filterClients(clients), {
       requireMatch: true,
     });
     assets.clients = await this.sanitizeMapClientReferences(this.client, clients);
 
     const { del, update, create, conflicts } = await this.calcChanges(assets);
-    await this.assertWorkloadFederationNotAddedToExisting(filterClients(update as Client[]));
 
     // Sanitize client fields
     const sanitizeClientFields = (list: Client[]): Client[] => {
@@ -1195,21 +1216,19 @@ export default class ClientHandler extends DefaultAPIHandler {
   }
 
   // The API only accepts workload_federation when a client is created and rejects it on an existing
-  // client with a different authentication method, so fail before any client is written.
-  private async assertWorkloadFederationNotAddedToExisting(updates: Client[]): Promise<void> {
-    const withWorkloadFederation = updates.filter(
+  // client with a different authentication method, so fail before anything is written.
+  private async assertWorkloadFederationNotAddedToExisting(clients: Client[]): Promise<void> {
+    const withWorkloadFederation = clients.filter(
       (client) => client.client_authentication_methods?.workload_federation
     );
     if (withWorkloadFederation.length === 0) return;
 
     const existing = (await this.getType()) || [];
     const names = withWorkloadFederation
-      .filter(
-        (client) =>
-          !existing.find((c) =>
-            client.client_id ? c.client_id === client.client_id : c.name === client.name
-          )?.client_authentication_methods?.workload_federation
-      )
+      .filter((client) => {
+        const match = findClientByIdOrName(existing, client);
+        return match && !match.client_authentication_methods?.workload_federation;
+      })
       .map((client) => `"${client.name}"`);
 
     if (names.length > 0) {

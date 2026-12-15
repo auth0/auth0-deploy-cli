@@ -50,6 +50,21 @@ export async function issuersForClientExport(
   }
 }
 
+const notAvailableError = () =>
+  new ValidationError(
+    'Workload Federation is not available on this tenant. This Early Access feature must be enabled on the tenant.'
+  );
+
+// A client that uses the method cannot be created without the feature, so fail before anything is
+// written when the tenant does not have it.
+export async function assertWorkloadFederationAvailable(
+  client: Auth0APIClient,
+  clients: Asset[]
+): Promise<void> {
+  if (!clients.some(hasWorkloadFederationIssuer)) return;
+  if (!(await listWorkloadIdentityIssuers(client))) throw notAvailableError();
+}
+
 // Replaces the issuer URL of the workload federation clients with the issuer id. A client that uses
 // the method cannot be created without its issuer, so fail with a clear error when the feature is
 // not available, or, for a real import, when the issuer does not exist. A dry run skips the second
@@ -62,11 +77,7 @@ export async function resolveWorkloadFederationIssuers(
   if (!clients.some(hasWorkloadFederationIssuer)) return;
 
   const issuers = await listWorkloadIdentityIssuers(client);
-  if (!issuers) {
-    throw new ValidationError(
-      'Workload Federation is not available on this tenant. This Early Access feature must be enabled on the tenant.'
-    );
-  }
+  if (!issuers) throw notAvailableError();
 
   clients.forEach((c) => resolveWorkloadFederationIssuer(c, issuers));
   if (!requireMatch) return;

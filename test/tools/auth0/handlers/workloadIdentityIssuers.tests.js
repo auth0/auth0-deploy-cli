@@ -40,7 +40,7 @@ describe('#workloadIdentityIssuers handler', () => {
     AUTH0_ALLOW_DELETE: true,
   };
 
-  const mockClient = (overrides = {}) =>
+  const mockClient = (overrides = {}, tenantClients = []) =>
     pageClient({
       workloadIdentityIssuers: {
         list: (params) => mockPagedData(params, 'workload_identity_issuers', []),
@@ -49,6 +49,7 @@ describe('#workloadIdentityIssuers handler', () => {
         delete: () => Promise.resolve({ data: {} }),
         ...overrides,
       },
+      clients: { list: (params) => mockPagedData(params, 'clients', tenantClients) },
       pool,
     });
 
@@ -398,13 +399,168 @@ describe('#workloadIdentityIssuers handler', () => {
       await stageFn.apply(handler, [{ workloadIdentityIssuers: [githubIssuer] }]);
     });
 
-    it('should leave load, validate and dry run to the main handler', async () => {
-      const handler = new cleanup.default({ client: {}, config });
+    it('should leave load and duplicate checks to the main handler', async () => {
+      const handler = new cleanup.default({ client: mockClient(), config });
       const proto = Object.getPrototypeOf(handler);
       expect(await proto.load.apply(handler, [])).to.deep.equal({});
       expect(await proto.validate.apply(handler, [{ workloadIdentityIssuers: [] }])).to.equal(
         undefined
       );
+    });
+
+    describe('#validate', () => {
+      const wfClient = (name, issuer_id, extra = {}) => ({
+        client_id: `id_${name}`,
+        name,
+        client_authentication_methods: { workload_federation: { issuer_id } },
+        ...extra,
+      });
+      const keepGitlab = [omit(gitlabIssuer, 'id')];
+
+      // Tenant has both issuers and the given clients; the config keeps GitLab only unless told otherwise
+      const validateWith = async ({
+        tenantClients = [],
+        assets = {},
+        cfg = config,
+        issuerList = list,
+        clientsList,
+      }) => {
+        const handler = new cleanup.default({
+          client: mockClient({ list: issuerList }, tenantClients),
+          config: cfg,
+        });
+        if (clientsList) handler.client.clients.list = clientsList;
+        try {
+          await Object.getPrototypeOf(handler).validate.apply(handler, [
+            { workloadIdentityIssuers: keepGitlab, ...assets },
+          ]);
+        } catch (err) {
+          return err;
+        }
+        return undefined;
+      };
+
+      it('should reject deleting an issuer used by a client that stays in the configuration', async () => {
+        const error = await validateWith({
+          tenantClients: [wfClient('Pipeline', 'wii_github')],
+          assets: { clients: [wfClient('Pipeline', githubIssuer.issuer)] },
+        });
+
+        expect(error).to.exist;
+        expect(error.message).to.include(`"${githubIssuer.issuer}" is used by "Pipeline"`);
+      });
+
+      it('should match the client by client_id when its name changed', async () => {
+        const error = await validateWith({
+          tenantClients: [wfClient('Old Name', 'wii_github')],
+          assets: {
+            clients: [wfClient('New Name', githubIssuer.issuer, { client_id: 'id_Old Name' })],
+          },
+        });
+
+        expect(error.message).to.include('"Old Name"');
+      });
+
+      it('should reject deleting an issuer used by an excluded client', async () => {
+        const error = await validateWith({
+          tenantClients: [wfClient('Pipeline', 'wii_github')],
+          assets: { clients: [], exclude: { clients: ['Pipeline'] } },
+        });
+
+        expect(error.message).to.include('"Pipeline" (excluded)');
+      });
+
+      it('should reject deleting an issuer when clients are not part of the configuration', async () => {
+        const error = await validateWith({
+          tenantClients: [wfClient('Pipeline', 'wii_github')],
+        });
+
+        expect(error.message).to.include('"Pipeline"');
+      });
+
+      it('should name every client of every issuer in one error', async () => {
+        const error = await validateWith({
+          tenantClients: [
+            wfClient('A', 'wii_github'),
+            wfClient('B', 'wii_github'),
+            wfClient('C', 'wii_gitlab'),
+          ],
+          assets: {
+            workloadIdentityIssuers: [],
+            clients: [
+              wfClient('A', githubIssuer.issuer),
+              wfClient('B', githubIssuer.issuer),
+              wfClient('C', gitlabIssuer.issuer),
+            ],
+          },
+        });
+
+        expect(error.message).to.include(`"${githubIssuer.issuer}" is used by "A", "B"`);
+        expect(error.message).to.include(`"${gitlabIssuer.issuer}" is used by "C"`);
+      });
+
+      it('should allow deleting an issuer whose client is removed from the configuration', async () => {
+        const error = await validateWith({
+          tenantClients: [wfClient('Pipeline', 'wii_github')],
+          assets: { clients: [{ name: 'Other' }] },
+        });
+
+        expect(error).to.equal(undefined);
+      });
+
+      it('should allow deleting an issuer whose client moves to another issuer', async () => {
+        const error = await validateWith({
+          tenantClients: [wfClient('Pipeline', 'wii_github')],
+          assets: { clients: [wfClient('Pipeline', gitlabIssuer.issuer)] },
+        });
+
+        expect(error).to.equal(undefined);
+      });
+
+      it('should allow the issuer to stay while a client uses it', async () => {
+        const error = await validateWith({
+          tenantClients: [wfClient('Pipeline', 'wii_gitlab')],
+          assets: { clients: [wfClient('Pipeline', gitlabIssuer.issuer)] },
+        });
+
+        expect(error).to.equal(undefined);
+      });
+
+      it('should not look at clients when deletes are off, nothing is removed, or no issuers are configured', async () => {
+        const failingClients = () => {
+          throw new Error('should not list clients');
+        };
+        const noDelete = (key) => ({ AUTH0_CLIENT_ID: 'client_id' }[key]);
+
+        expect(await validateWith({ cfg: noDelete, clientsList: failingClients })).to.equal(
+          undefined
+        );
+        expect(
+          await validateWith({
+            assets: {
+              workloadIdentityIssuers: [omit(githubIssuer, 'id'), omit(gitlabIssuer, 'id')],
+            },
+            clientsList: failingClients,
+          })
+        ).to.equal(undefined);
+        expect(
+          await validateWith({
+            assets: { workloadIdentityIssuers: undefined },
+            clientsList: failingClients,
+          })
+        ).to.equal(undefined);
+      });
+
+      it('should do nothing when the feature is not enabled on the tenant', async () => {
+        const error = await validateWith({
+          issuerList: () => Promise.reject(notEnabledError()),
+          clientsList: () => {
+            throw new Error('should not list clients');
+          },
+        });
+
+        expect(error).to.equal(undefined);
+      });
     });
   });
 });

@@ -1144,7 +1144,16 @@ describe('#clients handler', () => {
         expect(updated.data).to.not.have.property('token_endpoint_auth_method');
       });
 
-      it('should fail before writing when workload_federation is added to an existing client', async () => {
+      const validate = async (handler, assets) => {
+        try {
+          await Object.getPrototypeOf(handler).validate.apply(handler, [assets]);
+        } catch (err) {
+          return err;
+        }
+        return undefined;
+      };
+
+      it('should fail validation when workload_federation is added to an existing client', async () => {
         let wrote = false;
         const auth0 = workloadAuth0({
           existingClients: [{ client_id: 'client_plain', name: 'Workload Client' }],
@@ -1153,19 +1162,89 @@ describe('#clients handler', () => {
         });
 
         const handler = new clients.default({ client: pageClient(auth0), config });
-        let error;
-        try {
-          await Object.getPrototypeOf(handler).processChanges.apply(handler, [
-            { clients: [workloadClient()] },
-          ]);
-        } catch (err) {
-          error = err;
-        }
+        const error = await validate(handler, { clients: [workloadClient()] });
 
         expect(error).to.exist;
         expect(error.message).to.include('"Workload Client"');
         expect(error.message).to.include('can only be set when a client is created');
         expect(wrote).to.equal(false);
+      });
+
+      it('should match the existing client by client_id before name when validating', async () => {
+        const auth0 = workloadAuth0({
+          existingClients: [
+            { client_id: 'client_plain', name: 'Renamed' },
+            {
+              client_id: 'client_wf',
+              name: 'Workload Client',
+              client_authentication_methods: {
+                workload_federation: { issuer_id: 'wii_github', rules },
+              },
+            },
+          ],
+          onCreate: () => {},
+          onUpdate: () => {},
+        });
+
+        const handler = new clients.default({ client: pageClient(auth0), config });
+        const error = await validate(handler, {
+          clients: [{ ...workloadClient(), client_id: 'client_plain' }],
+        });
+
+        expect(error.message).to.include('"Workload Client"');
+      });
+
+      it('should pass validation for a new or an existing workload federation client', async () => {
+        const auth0 = workloadAuth0({
+          existingClients: [
+            {
+              client_id: 'client_wf',
+              name: 'Existing Workload',
+              client_authentication_methods: {
+                workload_federation: { issuer_id: 'wii_github', rules },
+              },
+            },
+          ],
+          onCreate: () => {},
+          onUpdate: () => {},
+        });
+
+        const handler = new clients.default({ client: pageClient(auth0), config });
+        const error = await validate(handler, {
+          clients: [workloadClient(), { ...workloadClient(), name: 'Existing Workload' }],
+        });
+
+        expect(error).to.equal(undefined);
+      });
+
+      it('should not check excluded clients when validating', async () => {
+        const auth0 = workloadAuth0({
+          existingClients: [{ client_id: 'client_plain', name: 'Workload Client' }],
+          onCreate: () => {},
+          onUpdate: () => {},
+        });
+        auth0.workloadIdentityIssuers.list = () => Promise.reject(notEnabledError());
+
+        const handler = new clients.default({ client: pageClient(auth0), config });
+        const error = await validate(handler, {
+          clients: [workloadClient()],
+          exclude: { clients: ['Workload Client'] },
+        });
+
+        expect(error).to.equal(undefined);
+      });
+
+      it('should not call the API when validating clients without workload_federation', async () => {
+        const auth0 = workloadAuth0({ onCreate: () => {}, onUpdate: () => {} });
+        auth0.clients.list = () => {
+          throw new Error('should not list clients');
+        };
+        auth0.workloadIdentityIssuers.list = () => {
+          throw new Error('should not list issuers');
+        };
+
+        const handler = new clients.default({ client: pageClient(auth0), config });
+        expect(await validate(handler, { clients: [{ name: 'Plain' }] })).to.equal(undefined);
       });
 
       it('should not send the exported timestamps when creating a client', async () => {
@@ -1189,25 +1268,6 @@ describe('#clients handler', () => {
         expect(created).to.not.have.property('updated_at');
       });
 
-      it('should fail the dry run when workload_federation is added to an existing client', async () => {
-        const auth0 = workloadAuth0({
-          existingClients: [{ client_id: 'client_plain', name: 'Workload Client' }],
-          onCreate: () => {},
-          onUpdate: () => {},
-        });
-
-        const handler = new clients.default({ client: pageClient(auth0), config });
-        let error;
-        try {
-          await handler.dryRunChanges({ clients: [workloadClient('wii_github')] });
-        } catch (err) {
-          error = err;
-        }
-
-        expect(error).to.exist;
-        expect(error.message).to.include('"Workload Client"');
-      });
-
       it('should not fail the dry run for an existing workload federation client', async () => {
         const auth0 = workloadAuth0({
           existingClients: [
@@ -1229,7 +1289,17 @@ describe('#clients handler', () => {
         expect(changes.update.map((c) => c.name)).to.deep.equal(['Workload Client']);
       });
 
-      it('should fail with a clear error when the feature is not enabled on the tenant', async () => {
+      it('should fail validation when the feature is not enabled on the tenant', async () => {
+        const auth0 = workloadAuth0({ onCreate: () => {}, onUpdate: () => {} });
+        auth0.workloadIdentityIssuers.list = () => Promise.reject(notEnabledError());
+
+        const handler = new clients.default({ client: pageClient(auth0), config });
+        const error = await validate(handler, { clients: [workloadClient()] });
+
+        expect(error.message).to.include('Workload Federation is not available on this tenant');
+      });
+
+      it('should still fail the import with a clear error when the feature is not enabled on the tenant', async () => {
         let wrote = false;
         const auth0 = workloadAuth0({ onCreate: () => (wrote = true), onUpdate: () => {} });
         auth0.workloadIdentityIssuers.list = () => Promise.reject(notEnabledError());
