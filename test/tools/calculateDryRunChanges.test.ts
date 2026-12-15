@@ -621,6 +621,42 @@ describe('#getObjectDifferences', () => {
     expect(diffs[0]).to.include('Value difference for [name]');
   });
 
+  it('should report a differing client_secret without printing either value', () => {
+    const diffs = getObjectDifferences(
+      { client_secret: 'local-secret-value' },
+      { client_secret: 'remote-secret-value' },
+      'My App',
+      'clients'
+    );
+    expect(diffs).to.deep.equal([
+      'Value difference for [My App.client_secret]: local:<redacted> vs remote:<redacted>',
+    ]);
+  });
+
+  it('should redact nested sensitive fields such as options.client_secret and sink tokens', () => {
+    const connection = getObjectDifferences(
+      { options: { client_secret: 'local-secret-value', scope: 'a' } },
+      { options: { client_secret: 'remote-secret-value', scope: 'b' } },
+      'My Connection',
+      'connections'
+    );
+    const stream = getObjectDifferences(
+      { sink: { splunkToken: 'local-token', splunkDomain: 'one.example.com' } },
+      { sink: { splunkToken: 'remote-token', splunkDomain: 'two.example.com' } },
+      'My Stream',
+      'logStreams'
+    );
+    const all = [...connection, ...stream].join('\n');
+
+    expect(all).to.include('[My Connection.options.client_secret]: local:<redacted>');
+    expect(all).to.include('[My Stream.sink.splunkToken]: local:<redacted>');
+    expect(all).not.to.include('secret-value');
+    expect(all).not.to.include('-token');
+    // Other fields keep their values
+    expect(all).to.include('[My Connection.options.scope]: local:a vs remote:b');
+    expect(all).to.include('local:one.example.com vs remote:two.example.com');
+  });
+
   it('should detect array length mismatches', () => {
     const diffs = getObjectDifferences({ items: [1, 2, 3] }, { items: [1, 2] }, '', 'test');
     expect(diffs.some((d) => d.includes('Array'))).to.be.true;

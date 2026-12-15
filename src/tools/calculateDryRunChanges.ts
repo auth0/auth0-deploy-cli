@@ -97,6 +97,22 @@ function shouldIgnoreDryRunField(currentPath: string, ignoreDryRunFields: string
   );
 }
 
+// Fields whose values are replaced in diff messages, because the diff can end up in CI logs and
+// files. The difference is still reported.
+const SENSITIVE_DIFF_FIELDS = [
+  'client_secret',
+  'sink.httpAuthorization',
+  'sink.splunkToken',
+  'sink.datadogApiKey',
+];
+const REDACTED_DIFF_VALUE = '<redacted>';
+
+function redactIfSensitive(currentPath: string, formattedValue: string): string {
+  return shouldIgnoreDryRunField(currentPath, SENSITIVE_DIFF_FIELDS)
+    ? REDACTED_DIFF_VALUE
+    : formattedValue;
+}
+
 /**
  * Recursively normalizes an array so that order-insensitive comparisons can be
  * made. Objects within the array have their keys sorted; the array itself is
@@ -245,9 +261,13 @@ export function getObjectDifferences(
             );
             differences.push(...nestedDifferences);
           } else if (item !== normalizedRemoteValue[index]) {
-            const message = `Array item difference at [${currentPath}[${index}]]: local:${formatDiffValue(
-              item
-            )} vs remote:${formatDiffValue(normalizedRemoteValue[index])}`;
+            const message = `Array item difference at [${currentPath}[${index}]]: local:${redactIfSensitive(
+              currentPath,
+              formatDiffValue(item)
+            )} vs remote:${redactIfSensitive(
+              currentPath,
+              formatDiffValue(normalizedRemoteValue[index])
+            )}`;
             differences.push(message);
           }
         });
@@ -290,7 +310,10 @@ export function getObjectDifferences(
 
     // Compare primitive values
     if (localValue !== remoteValue) {
-      const message = `Value difference for [${currentPath}]: local:${localValue} vs remote:${remoteValue}`;
+      const message = `Value difference for [${currentPath}]: local:${redactIfSensitive(
+        currentPath,
+        `${localValue}`
+      )} vs remote:${redactIfSensitive(currentPath, `${remoteValue}`)}`;
       differences.push(message);
     }
   });

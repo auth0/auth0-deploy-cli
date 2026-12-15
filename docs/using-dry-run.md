@@ -100,7 +100,7 @@ GitHub Actions:
 
 ### Preview Details
 
-> **Warning:** Secret values can appear in diffs printed to stdout or saved to a file. Exclude sensitive fields with [`AUTH0_IGNORE_DRY_RUN_FIELDS`](./configuring-the-deploy-cli.md#auth0_ignore_dry_run_fields) before sharing CI logs or artifacts.
+> **Warning:** The diff includes both the local value and the live tenant value of fields that differ, and it is printed to stdout or saved to a file. Values of known secret fields such as `client_secret` are redacted, but other sensitive values can still appear. Exclude sensitive fields with [`AUTH0_IGNORE_DRY_RUN_FIELDS`](./configuring-the-deploy-cli.md#auth0_ignore_dry_run_fields) before sharing CI logs or artifacts.
 
 Use either option or both together with `--dry-run`:
 
