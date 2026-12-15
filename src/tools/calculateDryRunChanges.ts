@@ -101,6 +101,7 @@ function shouldIgnoreDryRunField(currentPath: string, ignoreDryRunFields: string
 // files. The difference is still reported.
 const SENSITIVE_DIFF_FIELDS = [
   'client_secret',
+  'app_secret',
   'sink.httpAuthorization',
   'sink.splunkToken',
   'sink.datadogApiKey',
