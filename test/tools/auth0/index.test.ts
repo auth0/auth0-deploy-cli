@@ -460,9 +460,12 @@ describe('#Auth0 class', () => {
         .callsFake(async (assets) => assets);
 
       const printedMessages: string[] = [];
-      sandbox.stub(utils, 'printCLIMessage').callsFake((message: string) => {
-        printedMessages.push(message);
-      });
+      sandbox
+        .stub(utils, 'printCLIMessage')
+        .callsFake((message: string, callback?: (error?: Error | null) => void) => {
+          printedMessages.push(message);
+          callback?.();
+        });
 
       const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, (key) => {
         const config = {
@@ -509,9 +512,12 @@ describe('#Auth0 class', () => {
         .callsFake(async (assets) => assets);
 
       const printedMessages: string[] = [];
-      sandbox.stub(utils, 'printCLIMessage').callsFake((message: string) => {
-        printedMessages.push(message);
-      });
+      sandbox
+        .stub(utils, 'printCLIMessage')
+        .callsFake((message: string, callback?: (error?: Error | null) => void) => {
+          printedMessages.push(message);
+          callback?.();
+        });
 
       const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, (key) => {
         const config = {
