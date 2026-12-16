@@ -366,6 +366,7 @@ describe('#YAML context validation', () => {
       },
       rateLimitPolicies: [],
       tokenExchangeProfiles: [],
+      workloadIdentityIssuers: [],
       userAttributeProfiles: [],
       phoneTemplates: [],
     });
@@ -534,6 +535,7 @@ describe('#YAML context validation', () => {
       },
       rateLimitPolicies: [],
       tokenExchangeProfiles: [],
+      workloadIdentityIssuers: [],
       userAttributeProfiles: [],
       phoneTemplates: [],
     });
@@ -703,6 +705,7 @@ describe('#YAML context validation', () => {
       },
       rateLimitPolicies: [],
       tokenExchangeProfiles: [],
+      workloadIdentityIssuers: [],
       userAttributeProfiles: [],
       phoneTemplates: [],
     });
