@@ -73,6 +73,11 @@ const diffLog = (resourceTypeName: string, message: string[]): void => {
 export const getDiffLog = (resourceTypeName?: string): string[] | { [key: string]: string[] } =>
   resourceTypeName ? logStore[resourceTypeName] || [] : logStore;
 
+// Clears the store so a later dry run in the same process does not repeat earlier entries.
+export const resetDiffLog = (): void => {
+  Object.keys(logStore).forEach((key) => delete logStore[key]);
+};
+
 /**
  * Returns a human-readable label for an asset used as the keyObjPath prefix in diff messages.
  * Named resources (those with a `name` field) use the name directly.
@@ -91,6 +96,24 @@ function shouldIgnoreDryRunField(currentPath: string, ignoreDryRunFields: string
       currentPath.endsWith(`.${field}`) ||
       currentPath.endsWith(`[${field}]`)
   );
+}
+
+// Fields whose values are replaced in diff messages, because the diff can end up in CI logs and
+// files. The difference is still reported.
+const SENSITIVE_DIFF_FIELDS = [
+  'client_secret',
+  'app_secret',
+  'signing_secret',
+  'sink.httpAuthorization',
+  'sink.splunkToken',
+  'sink.datadogApiKey',
+];
+const REDACTED_DIFF_VALUE = '<redacted>';
+
+function redactIfSensitive(currentPath: string, formattedValue: string): string {
+  return shouldIgnoreDryRunField(currentPath, SENSITIVE_DIFF_FIELDS)
+    ? REDACTED_DIFF_VALUE
+    : formattedValue;
 }
 
 /**
@@ -138,7 +161,7 @@ export const exportDiffLog = async (fileName: string, resourceTypeName?: string)
   try {
     await fs.writeFile(`./${fileName}`, JSON.stringify(diffLogData, null, 2));
   } catch (error) {
-    log.error(`Failed to export diff log: ${String(error)}`);
+    throw new Error(`Failed to export diff log: ${String(error)}`);
   }
 };
 
@@ -241,9 +264,13 @@ export function getObjectDifferences(
             );
             differences.push(...nestedDifferences);
           } else if (item !== normalizedRemoteValue[index]) {
-            const message = `Array item difference at [${currentPath}[${index}]]: local:${formatDiffValue(
-              item
-            )} vs remote:${formatDiffValue(normalizedRemoteValue[index])}`;
+            const message = `Array item difference at [${currentPath}[${index}]]: local:${redactIfSensitive(
+              currentPath,
+              formatDiffValue(item)
+            )} vs remote:${redactIfSensitive(
+              currentPath,
+              formatDiffValue(normalizedRemoteValue[index])
+            )}`;
             differences.push(message);
           }
         });
@@ -286,7 +313,10 @@ export function getObjectDifferences(
 
     // Compare primitive values
     if (localValue !== remoteValue) {
-      const message = `Value difference for [${currentPath}]: local:${localValue} vs remote:${remoteValue}`;
+      const message = `Value difference for [${currentPath}]: local:${redactIfSensitive(
+        currentPath,
+        `${localValue}`
+      )} vs remote:${redactIfSensitive(currentPath, `${remoteValue}`)}`;
       differences.push(message);
     }
   });
