@@ -242,6 +242,7 @@ const constants = {
   PORTALS_LIST_LIMIT: 50,
   EXPERIMENTS_DIRECTORY: 'experiments',
   AGENTS_DIRECTORY: 'agents',
+  WORKLOAD_IDENTITY_ISSUERS_DIRECTORY: 'workload-identity-issuers',
 };
 
 export default constants;

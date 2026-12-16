@@ -50,6 +50,7 @@ import variations from './variations';
 import segments from './segments';
 import experiments from './experiments';
 import portals from './portals';
+import workloadIdentityIssuers from './workloadIdentityIssuers';
 import clientAuthCredentials from './clientAuthCredentials';
 import agents from './agents';
 
@@ -116,6 +117,7 @@ const yamlHandlers: { [key in AssetTypes]: YAMLHandler<{ [key: string]: unknown 
   segments,
   experiments,
   portals,
+  workloadIdentityIssuers,
   clientAuthCredentials,
   agents,
 };

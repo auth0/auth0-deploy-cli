@@ -16,6 +16,7 @@ import log from '../logger';
 import { Asset, Assets, Auth0APIClient, CalculatedChanges } from '../types';
 import { convertClientNameToId, portalHasForms, resolvePortalReferences } from './utils';
 import { paginate } from './auth0/client';
+import { resolveWorkloadFederationIssuers } from './auth0/workloadIdentityIssuersApi';
 import sessionDurationsToMinutes from '../sessionDurationsToMinutes';
 
 const clearTenantFlags = (tenant: Asset): void => {
@@ -544,6 +545,15 @@ export async function dryRunFormatAssets(
       }
       return db;
     });
+  }
+
+  if (localAssets.clients) {
+    const excludedClients = localAssets.exclude?.clients || [];
+    await resolveWorkloadFederationIssuers(
+      authAPIclient,
+      localAssets.clients.filter((client) => !excludedClients.includes(client.name ?? '')),
+      { requireMatch: false }
+    );
   }
 
   if (localAssets.clients?.some((client) => client.express_configuration)) {
