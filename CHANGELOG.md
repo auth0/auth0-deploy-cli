@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Support organization templates and connection profile provisioning. [#1553]
+- Add support for metric streams. [#1554]
+- Output the dry-run diff to stdout or to a file in CI mode. [#1549]
+- Support workload identity issuers and the `workload_federation` authentication method on `clients`. [#1552]
+
 ## [9.5.0] - 2026-12-02
 
 ### Added
@@ -2116,6 +2123,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [#1546]: https://github.com/auth0/auth0-deploy-cli/issues/1546
 [#1547]: https://github.com/auth0/auth0-deploy-cli/issues/1547
 [#1548]: https://github.com/auth0/auth0-deploy-cli/issues/1548
+[#1549]: https://github.com/auth0/auth0-deploy-cli/issues/1549
+[#1552]: https://github.com/auth0/auth0-deploy-cli/issues/1552
+[#1553]: https://github.com/auth0/auth0-deploy-cli/issues/1553
+[#1554]: https://github.com/auth0/auth0-deploy-cli/issues/1554
 [Unreleased]: https://github.com/auth0/auth0-deploy-cli/compare/v9.5.0...HEAD
 [9.5.0]: https://github.com/auth0/auth0-deploy-cli/compare/v9.4.0...v9.5.0
 [9.4.0]: https://github.com/auth0/auth0-deploy-cli/compare/v9.3.0...v9.4.0
