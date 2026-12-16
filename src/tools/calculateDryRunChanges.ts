@@ -103,6 +103,7 @@ function shouldIgnoreDryRunField(currentPath: string, ignoreDryRunFields: string
 const SENSITIVE_DIFF_FIELDS = [
   'client_secret',
   'app_secret',
+  'signing_secret',
   'sink.httpAuthorization',
   'sink.splunkToken',
   'sink.datadogApiKey',

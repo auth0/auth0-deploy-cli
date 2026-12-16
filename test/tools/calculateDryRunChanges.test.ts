@@ -652,11 +652,18 @@ describe('#getObjectDifferences', () => {
       'apple',
       'connections'
     );
-    const all = [...connection, ...stream, ...apple].join('\n');
+    const resourceServer = getObjectDifferences(
+      { signing_secret: 'local-secret-value' },
+      { signing_secret: 'remote-secret-value' },
+      'My API',
+      'resourceServers'
+    );
+    const all = [...connection, ...stream, ...apple, ...resourceServer].join('\n');
 
     expect(all).to.include('[My Connection.options.client_secret]: local:<redacted>');
     expect(all).to.include('[My Stream.sink.splunkToken]: local:<redacted>');
     expect(all).to.include('[apple.options.app_secret]: local:<redacted>');
+    expect(all).to.include('[My API.signing_secret]: local:<redacted> vs remote:<redacted>');
     expect(all).not.to.include('secret-value');
     expect(all).not.to.include('-token');
     // Other fields keep their values
