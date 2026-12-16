@@ -4279,6 +4279,18 @@
     {
         "scope": "https://deploy-cli-dev.eu.auth0.com:443",
         "method": "GET",
+        "path": "/api/v2/metric-streams?take=50",
+        "body": "",
+        "status": 200,
+        "response": {
+            "metric_streams": []
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
         "path": "/api/v2/actions/actions?page=0&per_page=100",
         "body": "",
         "status": 200,

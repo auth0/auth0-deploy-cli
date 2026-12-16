@@ -1,0 +1,16 @@
+{
+  "name": "My Datadog Metric Stream",
+  "status": "enabled",
+  "subscriptions": [
+    {
+      "metric_type": "auth0.api_request.count"
+    }
+  ],
+  "destination": {
+    "type": "datadog",
+    "configuration": {
+      "site": "datadoghq.com",
+      "api_key": "##METRIC_STREAM_DATADOG_API_KEY##"
+    }
+  }
+}

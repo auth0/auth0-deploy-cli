@@ -233,6 +233,27 @@ export function eventStreamDefaults(
   });
 }
 
+// The API never returns a metric stream's api_key, so export a placeholder that can be mapped on
+// import (the key is required to create a metric stream)
+export function metricStreamDefaults(metricStreams: any[]): any[] {
+  return metricStreams.map((stream) => {
+    const { created_at: _ca, updated_at: _ua, ...rest } = stream;
+    const destinationType = rest.destination?.type;
+    if (!destinationType || rest.destination.configuration?.api_key) return rest;
+
+    return {
+      ...rest,
+      destination: {
+        ...rest.destination,
+        configuration: {
+          ...rest.destination.configuration,
+          api_key: `##METRIC_STREAM_${destinationType.toUpperCase()}_API_KEY##`,
+        },
+      },
+    };
+  });
+}
+
 /**
  * Sorts primitive arrays (e.g. `shields`, `admin_notification_frequency`) within the
  * attackProtection subtree in place, so repeated exports produce deterministic output.
