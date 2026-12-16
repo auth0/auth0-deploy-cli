@@ -29,6 +29,7 @@ import { Variation } from './tools/auth0/handlers/variations';
 import { Segment } from './tools/auth0/handlers/segments';
 import { Experiment } from './tools/auth0/handlers/experiments';
 import { Portal } from './tools/auth0/handlers/portals';
+import { WorkloadIdentityIssuer } from './tools/auth0/handlers/workloadIdentityIssuers';
 
 type SharedPaginationParams = {
   checkpoint?: boolean;
@@ -177,6 +178,7 @@ export type Assets = Partial<{
   networkACLs: NetworkACL[] | null;
   userAttributeProfiles: UserAttributeProfile[] | null;
   userAttributeProfilesWithId: UserAttributeProfile[] | null;
+  workloadIdentityIssuersWithId: Partial<WorkloadIdentityIssuer>[] | null;
   connectionProfiles: Asset[] | null;
   organizationTemplates: Asset[] | null;
   clientProfiles: Asset[] | null;
@@ -189,6 +191,7 @@ export type Assets = Partial<{
   experiments: Experiment[] | null;
   agents: Asset[] | null;
   portals: Partial<Portal>[] | null;
+  workloadIdentityIssuers: Partial<WorkloadIdentityIssuer>[] | null;
 }>;
 
 export type CalculatedChanges = {
@@ -269,7 +272,8 @@ export type AssetTypes =
   | 'experiments'
   | 'clientAuthCredentials'
   | 'agents'
-  | 'portals';
+  | 'portals'
+  | 'workloadIdentityIssuers';
 
 export type KeywordMappings = { [key: string]: (string | number)[] | string | number };
 

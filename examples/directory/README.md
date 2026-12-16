@@ -49,6 +49,8 @@ repository =>
     Support Agent.json
   portals
     support.json
+  workload-identity-issuers
+    token.actions.githubusercontent.com.json
   guardian
     factors
       sms.json

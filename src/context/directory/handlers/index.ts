@@ -51,6 +51,7 @@ import variations from './variations';
 import segments from './segments';
 import experiments from './experiments';
 import portals from './portals';
+import workloadIdentityIssuers from './workloadIdentityIssuers';
 import clientAuthCredentials from './clientAuthCredentials';
 import agents from './agents';
 
@@ -120,6 +121,7 @@ const directoryHandlers: {
   segments,
   experiments,
   portals,
+  workloadIdentityIssuers,
   clientAuthCredentials,
   agents,
 };

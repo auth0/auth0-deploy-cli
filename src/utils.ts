@@ -267,6 +267,33 @@ export const toExportedPortal = (
   );
 };
 
+// File name of an exported workload identity issuer: its URL, which is unique per tenant, without
+// the scheme.
+export const issuerFileName = (issuer: string): string =>
+  issuer.replace(/^https?:\/\//, '').replace(/\//g, '_');
+
+// The shape written to config: no id or timestamps.
+export const toExportedIssuer = ({ id, created_at, updated_at, ...issuer }: Asset): Asset => issuer;
+
+// Exports the issuer of a workload federation client by URL instead of its tenant-specific id.
+// Unmatched values are kept as is.
+export function exportWorkloadFederationIssuer(
+  client: Asset,
+  issuers: Asset[] | null | undefined
+): void {
+  const workloadFederation = client.client_authentication_methods?.workload_federation;
+  if (!workloadFederation?.issuer_id) return;
+
+  const issuer = issuers?.find((i) => i.id === workloadFederation.issuer_id);
+  if (issuer?.issuer) {
+    workloadFederation.issuer_id = issuer.issuer;
+  } else {
+    log.warn(
+      `Could not find the workload identity issuer "${workloadFederation.issuer_id}" used by client "${client.name}"; exporting its id.`
+    );
+  }
+}
+
 export function hasKeywordMarkers(value: any): boolean {
   if (typeof value !== 'string') return false;
   return /@@[A-Z_]+@@/.test(value) || /##[A-Z_]+##/.test(value);
