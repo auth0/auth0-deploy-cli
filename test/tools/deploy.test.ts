@@ -1,6 +1,5 @@
 import { expect } from 'chai';
 import * as sinon from 'sinon';
-import { expect } from 'chai';
 
 import { configFactory } from '../../src/configFactory';
 import deploy from '../../src/tools/deploy';
