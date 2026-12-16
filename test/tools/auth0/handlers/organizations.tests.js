@@ -2435,6 +2435,95 @@ describe('#organizations handler', () => {
       expect(org).to.not.have.property('organization_template');
     });
 
+    it('should export organizations when the feature is off (400 feature_not_enabled)', async () => {
+      const handler = new organizations.default({
+        client: pageClient(
+          makeAuth0({
+            templatesList: () => {
+              const err = new Error('feature not enabled');
+              err.statusCode = 400;
+              err.body = { errorCode: 'feature_not_enabled' };
+              return Promise.reject(err);
+            },
+          })
+        ),
+        config,
+      });
+      const [org] = await handler.getType();
+      expect(org.name).to.equal(sampleOrg.name);
+      expect(org).to.not.have.property('organization_template');
+    });
+
+    describe('validate', () => {
+      const validate = (auth0, assets) => {
+        const handler = new organizations.default({ client: pageClient(auth0), config });
+        return Object.getPrototypeOf(handler).validate.apply(handler, [assets]);
+      };
+
+      it('should fail before any writes when a template does not exist', async () => {
+        const calls = [];
+        try {
+          await validate(makeAuth0({ calls }), {
+            organizations: [desiredOrg({ organization_template: 'Missing Template' })],
+          });
+          expect.fail('validate should have thrown');
+        } catch (err) {
+          expect(err.message).to.include('"Missing Template" (used by organization acme)');
+        }
+        expect(calls).to.deep.equal([]);
+      });
+
+      it('should accept templates on the tenant, by name or ID', async () => {
+        await validate(makeAuth0(), {
+          organizations: [
+            desiredOrg({ organization_template: 'Template A' }),
+            desiredOrg({ name: 'other', organization_template: 'ort_b' }),
+          ],
+        });
+      });
+
+      it('should accept templates created by the same deploy', async () => {
+        await validate(makeAuth0(), {
+          organizations: [desiredOrg({ organization_template: 'New Template' })],
+          organizationTemplates: [{ name: 'New Template' }],
+        });
+      });
+
+      it('should fail when organization templates are unavailable', async () => {
+        try {
+          await validate(
+            makeAuth0({
+              templatesList: () => {
+                const err = new Error('Insufficient scope');
+                err.statusCode = 403;
+                return Promise.reject(err);
+              },
+            }),
+            { organizations: [desiredOrg({ organization_template: 'Template A' })] }
+          );
+          expect.fail('validate should have thrown');
+        } catch (err) {
+          expect(err.message).to.include('organization templates are not available on this tenant');
+        }
+      });
+
+      it('should not list templates when no organization sets one', async () => {
+        await validate(
+          makeAuth0({
+            templatesList: () => {
+              throw new Error('list should not be called');
+            },
+          }),
+          {
+            organizations: [
+              desiredOrg(),
+              desiredOrg({ name: 'other', organization_template: null }),
+            ],
+          }
+        );
+      });
+    });
+
     it('should assign a template on update', async () => {
       const calls = [];
       const handler = await process(makeAuth0({ calls }), [

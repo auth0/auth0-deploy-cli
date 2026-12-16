@@ -59,9 +59,12 @@ export const schema = {
       third_party_client_access: {
         type: 'object',
         properties: {
+          // Only block is accepted as the default; allow is accepted in allowed_values
           default_value: {
             type: 'string',
-            enum: Object.values(Management.OrganizationTemplateThirdPartyClientAccessEnum),
+            enum: Object.values(
+              Management.OrganizationTemplateThirdPartyClientAccessDefaultValueEnum
+            ),
           },
           allowed_values: {
             type: 'array',
@@ -161,7 +164,8 @@ export const getOrganizationTemplates = async (
     if (err.statusCode === 404 || err.statusCode === 501) {
       return null;
     }
-    if (err.statusCode === 403) {
+    // Feature off (403, or 400 feature_not_enabled; the SDK puts the code on err.body) or missing scope (403)
+    if (err.statusCode === 403 || err?.body?.errorCode === 'feature_not_enabled') {
       log.debug(
         'Organization Templates are not enabled for this tenant or the `read:organization_templates` scope is missing.'
       );

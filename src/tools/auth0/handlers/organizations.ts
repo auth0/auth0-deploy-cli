@@ -7,6 +7,7 @@ import { Asset, Assets, CalculatedChanges } from '../../../types';
 import { paginate } from '../client';
 import { convertClientIdToName } from '../../../utils';
 import { isDryRun } from '../../utils';
+import ValidationError from '../../validationError';
 import { Client, excludeDynamicCimdClients, isDynamicCimdClient } from './clients';
 import { Connection } from './connections';
 import { ClientGrant } from './clientGrants';
@@ -152,6 +153,49 @@ export default class OrganizationsHandler extends DefaultHandler {
       type: 'organizations',
       id: 'id',
     });
+  }
+
+  async validate(assets: Assets): Promise<void> {
+    await super.validate(assets);
+    await this.validateOrganizationTemplates(assets);
+  }
+
+  /**
+   * Fails before anything is written (and in dry run) when an organization references a template
+   * that is neither on the tenant nor created by this deploy.
+   */
+  async validateOrganizationTemplates(assets: Assets): Promise<void> {
+    const { organizations, organizationTemplates } = assets;
+    if (!Array.isArray(organizations)) return;
+
+    const referencing = organizations.filter(
+      (org) => typeof org.organization_template === 'string'
+    );
+    if (referencing.length === 0) return;
+
+    const tenantTemplates = await getOrganizationTemplates(this.client);
+    if (!tenantTemplates) {
+      throw new ValidationError(
+        `Organizations ${referencing
+          .map((org) => org.name)
+          .join(
+            ', '
+          )} set organization_template, but organization templates are not available on this tenant or the read:organization_templates scope is missing.`
+      );
+    }
+
+    const known = new Set<string>([
+      ...tenantTemplates.flatMap((t) => [t.name, t.id] as string[]),
+      ...(organizationTemplates || []).map((t) => t.name as string),
+    ]);
+    const missing = referencing.filter((org) => !known.has(org.organization_template));
+    if (missing.length > 0) {
+      throw new ValidationError(
+        `Organization template not found on the tenant or in organizationTemplates: ${missing
+          .map((org) => `"${org.organization_template}" (used by organization ${org.name})`)
+          .join(', ')}`
+      );
+    }
   }
 
   async deleteOrganization(org): Promise<void> {

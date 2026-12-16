@@ -83,6 +83,26 @@ describe('#organizationTemplates handler', () => {
       expect(ajv.errors).to.be.null;
     });
 
+    it('should fail validation with allow as the third_party_client_access default', () => {
+      const valid = ajv.validate(organizationTemplates.schema, [
+        {
+          ...baseTemplate,
+          third_party_client_access: { default_value: 'allow', allowed_values: ['allow', 'block'] },
+        },
+      ]);
+      expect(valid).to.equal(false);
+    });
+
+    it('should pass validation with allow in third_party_client_access allowed_values', () => {
+      const valid = ajv.validate(organizationTemplates.schema, [
+        {
+          ...baseTemplate,
+          third_party_client_access: { default_value: 'block', allowed_values: ['allow', 'block'] },
+        },
+      ]);
+      expect(valid).to.equal(true);
+    });
+
     it('should fail validation with an unknown allowed strategy', () => {
       const valid = ajv.validate(organizationTemplates.schema, [
         { ...baseTemplate, allowed_strategies: ['auth0'] },
@@ -216,6 +236,47 @@ describe('#organizationTemplates handler', () => {
         const data = await handler.getType();
         expect(data).to.equal(null);
       });
+    });
+
+    it('should return null when the feature is off (400 feature_not_enabled)', async () => {
+      const handler = new organizationTemplates.default({
+        client: pageClient(
+          mockClient({
+            list: () => {
+              const err = new Error('feature not enabled');
+              err.statusCode = 400;
+              err.body = { errorCode: 'feature_not_enabled' };
+              return Promise.reject(err);
+            },
+          })
+        ),
+        config,
+      });
+
+      expect(await handler.getType()).to.equal(null);
+    });
+
+    it('should rethrow other 400 errors', async () => {
+      const handler = new organizationTemplates.default({
+        client: pageClient(
+          mockClient({
+            list: () => {
+              const err = new Error('bad request');
+              err.statusCode = 400;
+              err.body = { errorCode: 'invalid_query_string' };
+              return Promise.reject(err);
+            },
+          })
+        ),
+        config,
+      });
+
+      try {
+        await handler.getType();
+        expect.fail('getType should have thrown');
+      } catch (err) {
+        expect(err.message).to.equal('bad request');
+      }
     });
 
     it('should rethrow unexpected errors', async () => {
