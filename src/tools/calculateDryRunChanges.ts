@@ -199,6 +199,11 @@ export function getObjectDifferences(
       return;
     }
 
+    // null locally clears a field, and the API omits cleared fields, so both mean "not set"
+    if (localValue === null && !(key in remoteObj)) {
+      return;
+    }
+
     // Key exists locally but not remotely
     if (!(key in remoteObj)) {
       const message = `Key [${currentPath}] found in 'localObj' but not in 'remoteObj'.`;

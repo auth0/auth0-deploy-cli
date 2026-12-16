@@ -7,9 +7,15 @@ import { Asset, Assets, CalculatedChanges } from '../../../types';
 import { paginate } from '../client';
 import { convertClientIdToName } from '../../../utils';
 import { isDryRun } from '../../utils';
+import ValidationError from '../../validationError';
 import { Client, excludeDynamicCimdClients, isDynamicCimdClient } from './clients';
 import { Connection } from './connections';
 import { ClientGrant } from './clientGrants';
+import {
+  getOrganizationTemplates,
+  getTemplateOrganizationIds,
+  OrganizationTemplate,
+} from './organizationTemplates';
 
 // Org sub-resources are skipped when the tenant can't read them: the EA feature is off
 // (feature_not_enabled, returned as 400 or 403) or the token lacks scope (403). The SDK
@@ -111,6 +117,8 @@ export const schema = {
         },
         default: [],
       },
+      // Name of the explicitly assigned organization template; null unassigns it.
+      organization_template: { type: ['string', 'null'] },
     },
     required: ['name'],
   },
@@ -137,12 +145,57 @@ export default class OrganizationsHandler extends DefaultHandler {
 
   allClients: Client[];
 
+  organizationTemplates: OrganizationTemplate[] | null;
+
   constructor(config: DefaultHandler) {
     super({
       ...config,
       type: 'organizations',
       id: 'id',
     });
+  }
+
+  async validate(assets: Assets): Promise<void> {
+    await super.validate(assets);
+    await this.validateOrganizationTemplates(assets);
+  }
+
+  /**
+   * Fails before anything is written (and in dry run) when an organization references a template
+   * that is neither on the tenant nor created by this deploy.
+   */
+  async validateOrganizationTemplates(assets: Assets): Promise<void> {
+    const { organizations, organizationTemplates } = assets;
+    if (!Array.isArray(organizations)) return;
+
+    const referencing = organizations.filter(
+      (org) => typeof org.organization_template === 'string'
+    );
+    if (referencing.length === 0) return;
+
+    const tenantTemplates = await getOrganizationTemplates(this.client);
+    if (!tenantTemplates) {
+      throw new ValidationError(
+        `Organizations ${referencing
+          .map((org) => org.name)
+          .join(
+            ', '
+          )} set organization_template, but organization templates are not available on this tenant or the read:organization_templates scope is missing.`
+      );
+    }
+
+    const known = new Set<string>([
+      ...tenantTemplates.flatMap((t) => [t.name, t.id] as string[]),
+      ...(organizationTemplates || []).map((t) => t.name as string),
+    ]);
+    const missing = referencing.filter((org) => !known.has(org.organization_template));
+    if (missing.length > 0) {
+      throw new ValidationError(
+        `Organization template not found on the tenant or in organizationTemplates: ${missing
+          .map((org) => `"${org.organization_template}" (used by organization ${org.name})`)
+          .join(', ')}`
+      );
+    }
   }
 
   async deleteOrganization(org): Promise<void> {
@@ -179,6 +232,7 @@ export default class OrganizationsHandler extends DefaultHandler {
     delete organization.connections;
     delete organization.client_grants;
     delete organization.clients;
+    delete organization.organization_template;
 
     if ('discovery_domains' in organization) {
       delete organization.discovery_domains;
@@ -254,6 +308,10 @@ export default class OrganizationsHandler extends DefaultHandler {
       }
     }
 
+    if (org.organization_template) {
+      await this.syncOrganizationTemplate(createdId, org.organization_template, undefined);
+    }
+
     return created;
   }
 
@@ -289,6 +347,7 @@ export default class OrganizationsHandler extends DefaultHandler {
       client_grants: organizationClientGrants,
       discovery_domains: organizationDiscoveryDomains,
       clients: organizationClients,
+      organization_template: organizationTemplate,
     } = org;
 
     delete org.connections;
@@ -297,6 +356,7 @@ export default class OrganizationsHandler extends DefaultHandler {
     delete org.client_grants;
     delete org.discovery_domains;
     delete org.clients;
+    delete org.organization_template;
 
     // Only PATCH if top-level properties actually differ from the existing state.
     // Compare only the keys present in the desired config against those same keys
@@ -586,7 +646,79 @@ export default class OrganizationsHandler extends DefaultHandler {
       )
     );
 
+    // Leave the assignment alone when organization_template is not set in the config
+    if (
+      organizationTemplate !== undefined &&
+      (await this.syncOrganizationTemplate(
+        params.id,
+        organizationTemplate,
+        existingOrg.organization_template
+      ))
+    ) {
+      changed = true;
+    }
+
     return changed ? params : null;
+  }
+
+  /**
+   * Assigns (or with null, unassigns) the organization's template. Returns whether anything changed.
+   */
+  async syncOrganizationTemplate(
+    organizationId: string,
+    desired: string | null,
+    current: string | undefined
+  ): Promise<boolean> {
+    if (desired === (current ?? null)) return false;
+
+    const findTemplateId = (nameOrId: string): string | undefined =>
+      this.organizationTemplates?.find((t) => t.name === nameOrId || t.id === nameOrId)?.id;
+
+    if (desired === null) {
+      const currentId = current ? findTemplateId(current) : undefined;
+      if (!currentId) return false;
+      log.debug(`Unassigning organization template ${current} from organization ${organizationId}`);
+      await this.client.organizations.organizationTemplate.unassignOrganizationTemplate(
+        organizationId,
+        currentId
+      );
+      return true;
+    }
+
+    if (!this.organizationTemplates) {
+      throw new Error(
+        `Cannot assign organization template "${desired}": organization templates are not available on this tenant or the read:organization_templates scope is missing.`
+      );
+    }
+    const templateId = findTemplateId(desired);
+    if (!templateId) {
+      throw new Error(`Organization template "${desired}" was not found on the tenant.`);
+    }
+    log.debug(`Assigning organization template ${desired} to organization ${organizationId}`);
+    // PUT replaces any existing assignment
+    await this.client.organizations.organizationTemplate.assignOrganizationTemplate(
+      organizationId,
+      templateId
+    );
+    return true;
+  }
+
+  /**
+   * Maps organization ID to the name of its explicitly assigned template, using one listing
+   * per template rather than one lookup per organization. Returns null when organization
+   * templates are unavailable (feature off or missing scope).
+   */
+  async getOrganizationTemplateAssignments(): Promise<Map<string, string> | null> {
+    const templates = await getOrganizationTemplates(this.client);
+    if (!templates) return null;
+
+    const assignments = new Map<string, string>();
+    for (const template of templates) {
+      if (!template.id) continue;
+      const orgIds = await getTemplateOrganizationIds(this.client, template.id);
+      orgIds.forEach((orgId) => assignments.set(orgId, template.name as string));
+    }
+    return assignments;
   }
 
   getClientGrantIDByClientName(clientsName: string): string {
@@ -665,6 +797,9 @@ export default class OrganizationsHandler extends DefaultHandler {
       // Dynamic CIMD clients are not exported, so keep their raw client_id instead of a name.
       const managedClients = excludeDynamicCimdClients(clients);
 
+      const templateAssignments =
+        organizations.length > 0 ? await this.getOrganizationTemplateAssignments() : null;
+
       for (let index = 0; index < organizations.length; index++) {
         const org = organizations[index];
         if (!org?.id) {
@@ -694,6 +829,11 @@ export default class OrganizationsHandler extends DefaultHandler {
             client_id: convertClientIdToName(oc.client_id, managedClients),
             use_for_member_access: oc.use_for_member_access,
           }));
+        }
+
+        const templateName = templateAssignments?.get(org.id);
+        if (templateName) {
+          org.organization_template = templateName;
         }
       }
 
@@ -745,6 +885,11 @@ export default class OrganizationsHandler extends DefaultHandler {
 
     // store formated client_grants->client_id to client grant->grant_id mapping
     this.formattedClientGrants = await this.getFormattedClientGrants();
+
+    // Templates are listed fresh so ones created earlier in this deploy can be assigned
+    if (organizations.some((org) => org.organization_template !== undefined)) {
+      this.organizationTemplates = await getOrganizationTemplates(this.client);
+    }
 
     const changes = calculateChanges({
       handler: this,

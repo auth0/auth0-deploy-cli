@@ -4,6 +4,42 @@ import DefaultAPIHandler from './default';
 import { paginate } from '../client';
 import log from '../../../logger';
 
+const provisioningSchema = {
+  type: 'object',
+  properties: {
+    scim: {
+      type: 'object',
+      properties: {
+        tokens: {
+          type: 'object',
+          properties: {
+            scopes: {
+              type: 'array',
+              items: {
+                type: 'string',
+                enum: Object.values(Management.ConnectionProfileProvisioningScimTokenScopeEnum),
+              },
+              uniqueItems: true,
+            },
+            // null means no expiry / no maximum
+            default_expiry: { type: ['integer', 'null'] },
+            max_allowed_expiry: { type: ['integer', 'null'] },
+          },
+          required: ['scopes'],
+        },
+      },
+      required: ['tokens'],
+    },
+    google_workspace: {
+      type: 'object',
+      properties: {
+        sync_users: { type: 'boolean' },
+      },
+      required: ['sync_users'],
+    },
+  },
+};
+
 export const schema = {
   type: 'array',
   items: {
@@ -32,7 +68,7 @@ export const schema = {
         type: 'array',
         items: {
           type: 'string',
-          enum: ['scim', 'universal_logout'],
+          enum: Object.values(Management.EnabledFeaturesEnum),
         },
         uniqueItems: true,
       },
@@ -73,6 +109,23 @@ export const schema = {
         },
         required: ['status'],
       },
+      provisioning: {
+        ...provisioningSchema,
+        // null on update resets provisioning to the API default
+        type: ['object', 'null'],
+      },
+      domain_aliases_config: {
+        type: ['object', 'null'],
+        properties: {
+          domain_verification: {
+            type: 'string',
+            enum: Object.values(
+              Management.ConnectionProfileDomainAliasesConfigDomainVerificationEnum
+            ),
+          },
+        },
+        required: ['domain_verification'],
+      },
       strategy_overrides: {
         type: ['object', 'null'],
         properties: {
@@ -83,13 +136,14 @@ export const schema = {
                 type: 'array',
                 items: {
                   type: 'string',
-                  enum: ['scim', 'universal_logout'],
+                  enum: Object.values(Management.EnabledFeaturesEnum),
                 },
                 uniqueItems: true,
               },
               connection_config: {
                 type: 'object',
               },
+              provisioning: provisioningSchema,
             },
           },
           ad: {
@@ -99,13 +153,14 @@ export const schema = {
                 type: 'array',
                 items: {
                   type: 'string',
-                  enum: ['scim', 'universal_logout'],
+                  enum: Object.values(Management.EnabledFeaturesEnum),
                 },
                 uniqueItems: true,
               },
               connection_config: {
                 type: 'object',
               },
+              provisioning: provisioningSchema,
             },
           },
           adfs: {
@@ -115,13 +170,14 @@ export const schema = {
                 type: 'array',
                 items: {
                   type: 'string',
-                  enum: ['scim', 'universal_logout'],
+                  enum: Object.values(Management.EnabledFeaturesEnum),
                 },
                 uniqueItems: true,
               },
               connection_config: {
                 type: 'object',
               },
+              provisioning: provisioningSchema,
             },
           },
           waad: {
@@ -131,13 +187,14 @@ export const schema = {
                 type: 'array',
                 items: {
                   type: 'string',
-                  enum: ['scim', 'universal_logout'],
+                  enum: Object.values(Management.EnabledFeaturesEnum),
                 },
                 uniqueItems: true,
               },
               connection_config: {
                 type: 'object',
               },
+              provisioning: provisioningSchema,
             },
           },
           'google-apps': {
@@ -147,13 +204,14 @@ export const schema = {
                 type: 'array',
                 items: {
                   type: 'string',
-                  enum: ['scim', 'universal_logout'],
+                  enum: Object.values(Management.EnabledFeaturesEnum),
                 },
                 uniqueItems: true,
               },
               connection_config: {
                 type: 'object',
               },
+              provisioning: provisioningSchema,
             },
           },
           okta: {
@@ -163,13 +221,14 @@ export const schema = {
                 type: 'array',
                 items: {
                   type: 'string',
-                  enum: ['scim', 'universal_logout'],
+                  enum: Object.values(Management.EnabledFeaturesEnum),
                 },
                 uniqueItems: true,
               },
               connection_config: {
                 type: 'object',
               },
+              provisioning: provisioningSchema,
             },
           },
           oidc: {
@@ -179,13 +238,14 @@ export const schema = {
                 type: 'array',
                 items: {
                   type: 'string',
-                  enum: ['scim', 'universal_logout'],
+                  enum: Object.values(Management.EnabledFeaturesEnum),
                 },
                 uniqueItems: true,
               },
               connection_config: {
                 type: 'object',
               },
+              provisioning: provisioningSchema,
             },
           },
           samlp: {
@@ -195,13 +255,14 @@ export const schema = {
                 type: 'array',
                 items: {
                   type: 'string',
-                  enum: ['scim', 'universal_logout'],
+                  enum: Object.values(Management.EnabledFeaturesEnum),
                 },
                 uniqueItems: true,
               },
               connection_config: {
                 type: 'object',
               },
+              provisioning: provisioningSchema,
             },
           },
         },

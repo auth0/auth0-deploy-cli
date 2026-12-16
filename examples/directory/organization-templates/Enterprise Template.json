@@ -1,0 +1,31 @@
+{
+  "name": "Enterprise Template",
+  "is_default": true,
+  "organization_deletion_behavior": "allow_if_empty",
+  "connection_deletion_behavior": "allow",
+  "enforce_permission_ceiling": true,
+  "enforce_self_assignment_restriction": true,
+  "connection_profile_id": "Enterprise SSO Profile",
+  "user_attribute_profile_id": "My User Attribute Profile",
+  "invitation_landing_client_id": "My SPA",
+  "admin_roles_assignment": [
+    "Admin"
+  ],
+  "allowed_strategies": [
+    "okta",
+    "samlp"
+  ],
+  "use_for_organization_discovery": {
+    "default_value": false,
+    "allowed_values": [
+      false,
+      true
+    ]
+  },
+  "third_party_client_access": {
+    "default_value": "block",
+    "allowed_values": [
+      "block"
+    ]
+  }
+}

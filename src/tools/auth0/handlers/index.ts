@@ -41,6 +41,7 @@ import * as networkACLKeys from './networkACLKeys';
 import * as networkACLs from './networkACLs';
 import * as userAttributeProfiles from './userAttributeProfiles';
 import * as connectionProfiles from './connectionProfiles';
+import * as organizationTemplates from './organizationTemplates';
 import * as clientProfiles from './clientProfiles';
 import * as tokenExchangeProfiles from './tokenExchangeProfiles';
 import * as supplementalSignals from './supplementalSignals';
@@ -56,6 +57,7 @@ import * as workloadIdentityIssuers from './workloadIdentityIssuers';
 import * as workloadIdentityIssuersCleanup from './workloadIdentityIssuersCleanup';
 import * as clientAuthCredentials from './clientAuthCredentials';
 import * as clientAuthCredentialsPre from './clientAuthCredentialsPre';
+import * as organizationTemplatesDelete from './organizationTemplatesDelete';
 import * as agents from './agents';
 
 import { AssetTypes } from '../../../types';
@@ -106,6 +108,7 @@ const auth0ApiHandlers: { [key in AssetTypes]: any } = {
   networkACLs,
   userAttributeProfiles,
   connectionProfiles,
+  organizationTemplates,
   clientProfiles,
   tokenExchangeProfiles,
   supplementalSignals,
@@ -124,6 +127,9 @@ const auth0ApiHandlers: { [key in AssetTypes]: any } = {
   // asset type so it is not in AssetTypes, but must be registered here to run during deploy.
   // workloadIdentityIssuersCleanup is the deploy-only delete pass (order 55) of workloadIdentityIssuers.
   ...{ clientAuthCredentialsPre, workloadIdentityIssuersCleanup },
+  // organizationTemplatesDelete is a deploy-only post-pass handler (order 75) that deletes
+  // templates after organizations have been reassigned.
+  ...{ organizationTemplatesDelete },
 };
 
 export default auth0ApiHandlers as {

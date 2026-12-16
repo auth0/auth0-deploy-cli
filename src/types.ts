@@ -183,6 +183,7 @@ export type Assets = Partial<{
   userAttributeProfilesWithId: UserAttributeProfile[] | null;
   workloadIdentityIssuersWithId: Partial<WorkloadIdentityIssuer>[] | null;
   connectionProfiles: Asset[] | null;
+  organizationTemplates: Asset[] | null;
   clientProfiles: Asset[] | null;
   tokenExchangeProfiles: TokenExchangeProfile[] | null;
   rateLimitPolicies: RateLimitPolicy[] | null;
@@ -263,6 +264,7 @@ export type AssetTypes =
   | 'networkACLs'
   | 'userAttributeProfiles'
   | 'connectionProfiles'
+  | 'organizationTemplates'
   | 'clientProfiles'
   | 'tokenExchangeProfiles'
   | 'supplementalSignals'
