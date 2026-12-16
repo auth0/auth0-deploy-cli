@@ -482,6 +482,46 @@ describe('#Auth0 class', () => {
       expect(output).to.include('Old Template');
     });
 
+    it('should not duplicate a preview shared by handlers of the same type', async () => {
+      process.env.AUTH0_DEBUG = 'true';
+
+      sandbox
+        .stub(calculateDryRunChanges, 'dryRunFormatAssets')
+        .callsFake(async (assets) => assets);
+
+      const printedMessages: string[] = [];
+      sandbox.stub(utils, 'printCLIMessage').callsFake((message: string) => {
+        printedMessages.push(message);
+      });
+
+      const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, (key) => {
+        const config = {
+          AUTH0_DOMAIN: 'example-tenant.auth0.com',
+          AUTH0_INPUT_FILE: './tenant.yaml',
+          AUTH0_ALLOW_DELETE: true,
+        };
+        return config[key];
+      });
+
+      // A main handler and its deploy-only delete pass both return the same preview
+      const shared = {
+        create: [{ name: 'New Issuer' }],
+        update: [],
+        del: [{ name: 'Old Issuer' }],
+      };
+      auth0.handlers = [1, 2].map(() => ({
+        type: 'workloadIdentityIssuers',
+        dryRunChanges: async () => shared,
+        getResourceName: (item: { name: string }) => item.name,
+      })) as any;
+
+      await auth0.dryRun();
+      const output = printedMessages[printedMessages.length - 1];
+
+      expect(output.split('New Issuer').length - 1).to.equal(1);
+      expect(output.split('Old Issuer').length - 1).to.equal(1);
+    });
+
     it('should propagate handler errors with type and stage annotations', async () => {
       process.env.AUTH0_DEBUG = 'true';
 
