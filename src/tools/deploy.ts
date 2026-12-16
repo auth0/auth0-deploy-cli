@@ -22,15 +22,35 @@ export default async function deploy(
   log.level = isDebug ? 'debug' : 'info';
 
   const dryRunMode = config('AUTH0_DRY_RUN');
+  const dryRunDiffFile = isTruthy(config('AUTH0_DRY_RUN_DIFF_FILE'));
+  const dryRunDiffStdout = isTruthy(config('AUTH0_DRY_RUN_DIFF_STDOUT'));
   // Normalize boolean true (EA compat) → 'preview'
   const effectiveMode = dryRunMode === true || dryRunMode === 'true' ? 'preview' : dryRunMode;
 
   if (dryRunMode && effectiveMode !== 'preview') {
     throw new Error(`Invalid AUTH0_DRY_RUN value: ${dryRunMode}. Use true or 'preview'.`);
   }
+  if (dryRunDiffFile && effectiveMode !== 'preview') {
+    throw new Error('AUTH0_DRY_RUN_DIFF_FILE must be used with AUTH0_DRY_RUN.');
+  }
+  if (dryRunDiffStdout && effectiveMode !== 'preview') {
+    throw new Error('AUTH0_DRY_RUN_DIFF_STDOUT must be used with AUTH0_DRY_RUN.');
+  }
 
   const isInteractive = !!config('AUTH0_DRY_RUN_INTERACTIVE');
   const shouldApplyAfterPreview = isTruthy(config('AUTH0_DRY_RUN_APPLY'));
+
+  if (dryRunDiffFile && isInteractive) {
+    throw new Error(
+      'AUTH0_DRY_RUN_INTERACTIVE and AUTH0_DRY_RUN_DIFF_FILE cannot be used together.'
+    );
+  }
+
+  if (dryRunDiffStdout && isInteractive) {
+    throw new Error(
+      'AUTH0_DRY_RUN_INTERACTIVE and AUTH0_DRY_RUN_DIFF_STDOUT cannot be used together.'
+    );
+  }
 
   log.info(
     `Getting access token for ${
@@ -46,6 +66,8 @@ export default async function deploy(
   if (effectiveMode === 'preview') {
     const hasChanges = await auth0.dryRun({
       interactive: isInteractive && !shouldApplyAfterPreview,
+      diffFile: dryRunDiffFile,
+      diffStdout: dryRunDiffStdout,
     });
     if (!shouldApplyAfterPreview || !hasChanges) {
       return zeroChangeSummary(auth0);
