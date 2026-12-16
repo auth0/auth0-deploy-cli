@@ -272,6 +272,9 @@ export function mockMgmtClient() {
     tokenExchangeProfiles: {
       list: (params) => mockPagedData(params, 'tokenExchangeProfiles', []),
     },
+    workloadIdentityIssuers: {
+      list: (params) => mockPagedData(params, 'workload_identity_issuers', []),
+    },
     riskAssessments: {
       settings: {
         get: () => Promise.resolve({ enabled: false }),

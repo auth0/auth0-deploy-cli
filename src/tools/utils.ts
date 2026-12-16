@@ -148,6 +148,19 @@ export const resolvePortalReferences = (
     );
   });
 
+// Resolves the issuer URL of a workload federation client to the issuer id; unmatched values are
+// kept as is.
+export function resolveWorkloadFederationIssuer(client: Asset, issuers: Asset[]): void {
+  const workloadFederation = client.client_authentication_methods?.workload_federation;
+  if (!workloadFederation?.issuer_id) return;
+
+  const issuer = issuers.find((i) => i.issuer === workloadFederation.issuer_id);
+  if (issuer?.id) workloadFederation.issuer_id = issuer.id;
+}
+
+export const hasWorkloadFederationIssuer = (client: Asset): boolean =>
+  !!client.client_authentication_methods?.workload_federation?.issuer_id;
+
 export function convertActionNameToId(name: string, actions: Asset[]): string {
   const found = actions.find((a) => a.name === name);
   return (found && found.id) || name;

@@ -1,4 +1,5 @@
 import * as sinon from 'sinon';
+import { expect } from 'chai';
 
 import { configFactory } from '../../src/configFactory';
 import deploy from '../../src/tools/deploy';
@@ -20,6 +21,20 @@ describe('#tools deploy dry-run modes', () => {
     config.setProvider((key) => values[key as string]);
     return config;
   }
+
+  it('should add up the counters of handlers that share a type in the summary', async () => {
+    sandbox.stub(Auth0.prototype, 'validate').resolves();
+    sandbox.stub(Auth0.prototype, 'processChanges').callsFake(async function (this: Auth0) {
+      const [issuers, cleanup] = this.handlers.filter((h) => h.type === 'workloadIdentityIssuers');
+      issuers.created = 1;
+      issuers.updated = 1;
+      cleanup.deleted = 1;
+    });
+
+    const summary = await deploy({}, {} as any, buildConfig());
+
+    expect(summary.workloadIdentityIssuers).to.deep.equal({ created: 1, updated: 1, deleted: 1 });
+  });
 
   it('should not exit when preview mode detects changes in non-interactive mode', async () => {
     sandbox.stub(Auth0.prototype, 'validate').resolves();

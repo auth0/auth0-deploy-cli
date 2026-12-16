@@ -822,6 +822,33 @@ describe('#exportDiffLog', () => {
 });
 
 describe('#dryRunFormatAssets additional paths', () => {
+  it('should resolve the issuer URL of workload federation clients, except excluded ones', async () => {
+    const auth0Client = mockMgmtClient() as any;
+    auth0Client.clients.list = () => [];
+    auth0Client.workloadIdentityIssuers.list = () => [
+      { id: 'wii_github', issuer: 'https://token.actions.githubusercontent.com' },
+    ];
+    const workloadClient = (name: string) => ({
+      name,
+      client_authentication_methods: {
+        workload_federation: { issuer_id: 'https://token.actions.githubusercontent.com' },
+      },
+    });
+
+    const assets = await dryRunFormatAssets(
+      {
+        clients: [workloadClient('Managed'), workloadClient('Excluded')],
+        exclude: { clients: ['Excluded'] },
+      },
+      auth0Client
+    );
+
+    const issuerIds = assets.clients!.map(
+      (c) => c.client_authentication_methods.workload_federation.issuer_id
+    );
+    expect(issuerIds).to.deep.equal(['wii_github', 'https://token.actions.githubusercontent.com']);
+  });
+
   it('should convert clientGrants client_id from name to id', async () => {
     const auth0Client = mockMgmtClient() as any;
     auth0Client.clients.list = () => [{ name: 'My M2M App', client_id: 'cli_m2m' }];
