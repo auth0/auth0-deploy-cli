@@ -1,6 +1,6 @@
 import { Management } from 'auth0';
 import DefaultAPIHandler, { order } from './default';
-import { Asset, Assets, Auth0APIClient, CalculatedChanges } from '../../../types';
+import { Asset, Assets, Auth0APIClient } from '../../../types';
 import { paginate } from '../client';
 import log from '../../../logger';
 import ValidationError from '../../validationError';
@@ -171,6 +171,21 @@ export const getOrganizationTemplates = async (
   }
 };
 
+// IDs of the organizations explicitly assigned to a template
+export const getTemplateOrganizationIds = async (
+  auth0Client: Auth0APIClient,
+  templateId: string
+): Promise<string[]> => {
+  const ids: string[] = [];
+  let page = await auth0Client.organizationTemplates.listOrganizations(templateId, { take: 10 });
+  ids.push(...page.data.map((o) => o.id));
+  while (page.hasNextPage()) {
+    page = await page.getNextPage();
+    ids.push(...page.data.map((o) => o.id));
+  }
+  return ids;
+};
+
 export default class OrganizationTemplatesHandler extends DefaultAPIHandler {
   existing: OrganizationTemplate[] | null;
 
@@ -228,12 +243,6 @@ export default class OrganizationTemplatesHandler extends DefaultAPIHandler {
     return this.existing;
   }
 
-  // Templates cannot be deleted, so the dry-run preview never lists deletes
-  async dryRunChanges(assets: Assets): Promise<CalculatedChanges> {
-    const changes = await super.dryRunChanges(assets);
-    return { ...changes, del: [] };
-  }
-
   async validate(assets: Assets): Promise<void> {
     await super.validate(assets);
 
@@ -260,9 +269,13 @@ export default class OrganizationTemplatesHandler extends DefaultAPIHandler {
 
     const { del, update, create, conflicts } = await this.calcChanges(assets);
 
-    if (del.length > 0) {
+    // Deletes run in OrganizationTemplatesDeleteHandler (order 75), after organizations have
+    // been reassigned, because the API rejects deleting a template that is still assigned.
+    const allowDelete =
+      this.config('AUTH0_ALLOW_DELETE') === 'true' || this.config('AUTH0_ALLOW_DELETE') === true;
+    if (del.length > 0 && !allowDelete) {
       log.warn(
-        `Detected the following organizationTemplates exist on the tenant but not in the config. The Management API does not support deleting organization templates, so they were left unchanged:\n${del
+        `Detected the following organizationTemplates should be deleted. Doing so may be destructive.\nYou can enable deletes by setting 'AUTH0_ALLOW_DELETE' to true in the config\n${del
           .map((t) => this.objString(t))
           .join('\n')}`
       );

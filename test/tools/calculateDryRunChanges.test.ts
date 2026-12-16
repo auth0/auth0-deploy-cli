@@ -615,6 +615,27 @@ describe('#getObjectDifferences', () => {
     expect(diffs[0]).to.include("found in 'localObj' but not in 'remoteObj'");
   });
 
+  it('should treat a local null as equal to a key the remote omits', () => {
+    const diffs = getObjectDifferences(
+      { connection_profile_id: null, nested: { field: null } },
+      { nested: {} },
+      '',
+      'test'
+    );
+    expect(diffs).to.deep.equal([]);
+  });
+
+  it('should still detect a local null when the remote has a value', () => {
+    const diffs = getObjectDifferences(
+      { connection_profile_id: null },
+      { connection_profile_id: 'cop_1' },
+      '',
+      'test'
+    );
+    expect(diffs).to.have.length(1);
+    expect(diffs[0]).to.include('connection_profile_id');
+  });
+
   it('should detect primitive value differences', () => {
     const diffs = getObjectDifferences({ name: 'updated' }, { name: 'original' }, '', 'test');
     expect(diffs).to.have.length(1);

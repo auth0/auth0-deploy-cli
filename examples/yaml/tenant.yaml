@@ -658,7 +658,8 @@ connectionProfiles:
       - scim
 
 # Requires Organization Templates to be enabled on the tenant.
-# Templates cannot be deleted through the Management API.
+# Templates removed from this list are deleted when AUTH0_ALLOW_DELETE is true
+# (the default template and templates assigned to organizations are skipped).
 organizationTemplates:
   - name: "Enterprise Template"
     is_default: true

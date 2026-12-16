@@ -243,11 +243,14 @@ export default class Auth0 {
                 deleted = changes.del.length;
               }
 
+              // Deploy-only handlers share a type with their main handler, so merge rather than
+              // overwrite whichever finished first
+              const previous = allChanges[handler.type];
               allChanges[handler.type] = {
-                created,
-                updated,
-                deleted,
-                changes: detailedChanges,
+                created: (previous?.created || 0) + created,
+                updated: (previous?.updated || 0) + updated,
+                deleted: (previous?.deleted || 0) + deleted,
+                changes: [...(previous?.changes || []), ...detailedChanges],
               };
             } catch (err) {
               err.type = handler.type;

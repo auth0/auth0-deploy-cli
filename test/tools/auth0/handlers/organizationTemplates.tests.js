@@ -363,7 +363,7 @@ describe('#organizationTemplates handler', () => {
       expect(createPayload.admin_roles_assignment).to.deep.equal(['rol_x']);
     });
 
-    it('should never delete templates, even when AUTH0_ALLOW_DELETE is true', async () => {
+    it('should leave deletes to the delete pass, even when AUTH0_ALLOW_DELETE is true', async () => {
       const client = mockClient({}, [{ id: 'ort_1', ...baseTemplate }]);
       client.organizationTemplates.delete = () => {
         throw new Error('delete should not be called');
@@ -431,7 +431,7 @@ describe('#organizationTemplates handler', () => {
       expect(changes.update).to.have.length(0);
     });
 
-    it('should not preview deletes for templates missing from the config', async () => {
+    it('should preview deletes for templates missing from the config', async () => {
       const handler = new organizationTemplates.default({
         client: pageClient(
           mockClient({}, [
@@ -445,7 +445,7 @@ describe('#organizationTemplates handler', () => {
       const changes = await handler.dryRunChanges({
         organizationTemplates: [{ ...baseTemplate, enforce_permission_ceiling: false }],
       });
-      expect(changes.del).to.deep.equal([]);
+      expect(changes.del.map((t) => t.name)).to.deep.equal(['Other Template']);
       expect(changes.update.map((t) => t.name)).to.deep.equal([baseTemplate.name]);
     });
   });

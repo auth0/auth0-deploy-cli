@@ -298,6 +298,55 @@ describe('#Auth0 class', () => {
       expect(output).to.include('New Action');
     });
 
+    it('should merge changes from handlers that share a type', async () => {
+      process.env.AUTH0_DEBUG = 'true';
+
+      sandbox
+        .stub(calculateDryRunChanges, 'dryRunFormatAssets')
+        .callsFake(async (assets) => assets);
+
+      const printedMessages: string[] = [];
+      sandbox.stub(utils, 'printCLIMessage').callsFake((message: string) => {
+        printedMessages.push(message);
+      });
+
+      const auth0 = new Auth0(mockEmptyClient, mockEmptyAssets, (key) => {
+        const config = {
+          AUTH0_DOMAIN: 'example-tenant.auth0.com',
+          AUTH0_INPUT_FILE: './tenant.yaml',
+          AUTH0_ALLOW_DELETE: true,
+        };
+        return config[key];
+      });
+
+      auth0.handlers = [
+        {
+          type: 'organizationTemplates',
+          dryRunChanges: async () => ({ create: [], update: [], del: [{ name: 'Old Template' }] }),
+          getResourceName: (item: { name: string }) => item.name,
+        },
+        {
+          // A deploy-only handler of the same type that reports nothing and finishes last
+          type: 'organizationTemplates',
+          dryRunChanges: () =>
+            new Promise((resolve) =>
+              setTimeout(() => resolve({ create: [], update: [], del: [] }), 20)
+            ),
+          getResourceName: (item: { name: string }) => item.name,
+        },
+      ] as any;
+
+      const hasChanges = await auth0.dryRun();
+      const output = printedMessages[printedMessages.length - 1].replace(
+        new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'),
+        ''
+      );
+
+      expect(hasChanges).to.equal(true);
+      expect(output).to.include('DELETE');
+      expect(output).to.include('Old Template');
+    });
+
     it('should propagate handler errors with type and stage annotations', async () => {
       process.env.AUTH0_DEBUG = 'true';
 

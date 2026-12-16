@@ -10,7 +10,11 @@ import { isDryRun } from '../../utils';
 import { Client, excludeDynamicCimdClients, isDynamicCimdClient } from './clients';
 import { Connection } from './connections';
 import { ClientGrant } from './clientGrants';
-import { getOrganizationTemplates, OrganizationTemplate } from './organizationTemplates';
+import {
+  getOrganizationTemplates,
+  getTemplateOrganizationIds,
+  OrganizationTemplate,
+} from './organizationTemplates';
 
 // Org sub-resources are skipped when the tenant can't read them: the EA feature is off
 // (feature_not_enabled, returned as 400 or 403) or the token lacks scope (403). The SDK
@@ -667,14 +671,8 @@ export default class OrganizationsHandler extends DefaultHandler {
     const assignments = new Map<string, string>();
     for (const template of templates) {
       if (!template.id) continue;
-      let page = await this.client.organizationTemplates.listOrganizations(template.id, {
-        take: 10,
-      });
-      page.data.forEach((o) => assignments.set(o.id, template.name as string));
-      while (page.hasNextPage()) {
-        page = await page.getNextPage();
-        page.data.forEach((o) => assignments.set(o.id, template.name as string));
-      }
+      const orgIds = await getTemplateOrganizationIds(this.client, template.id);
+      orgIds.forEach((orgId) => assignments.set(orgId, template.name as string));
     }
     return assignments;
   }

@@ -2060,7 +2060,7 @@ For more details, see the [Management API documentation](https://auth0.com/docs/
 
 ## Organization Templates
 
-> **Early Access** — requires Organization Templates to be enabled on the tenant. The M2M application used by the deploy CLI requires the `read:organization_templates`, `create:organization_templates` and `update:organization_templates` scopes. Without them, organization templates are skipped on export.
+> **Early Access** — requires Organization Templates to be enabled on the tenant. The M2M application used by the deploy CLI requires the `read:organization_templates`, `create:organization_templates` and `update:organization_templates` scopes, plus `delete:organization_templates` to delete templates. Without the read scope, organization templates are skipped on export.
 
 Organization templates define the My Organization settings shared by the organizations that use them. Organizations use their [explicitly assigned template](#organization-template-organization_template), or the tenant's default template (`is_default: true`) when none is assigned. Templates are matched by `name`.
 
@@ -2086,7 +2086,13 @@ Updates are merged into the existing template: a field you omit keeps its curren
 
 `role_visibility_policy` is not supported yet. It is gated separately on the tenant and is not yet in the Management API SDK.
 
-> **Note:** The Management API does not support deleting organization templates. Templates that exist on the tenant but not in your config are reported in a warning and left unchanged, even when `AUTH0_ALLOW_DELETE` is `true`. A tenant can have at most 100 templates.
+### Deleting templates
+
+Templates that exist on the tenant but not in your config are deleted when `AUTH0_ALLOW_DELETE` is `true`. Otherwise they are reported in a warning.
+
+The Management API does not allow deleting the default template or a template that is still assigned to an organization. Deletes run after organizations are processed, so in a single deploy you can set another template as the default, reassign or unassign its organizations (`organization_template`), and remove the old template. A template that is still the default or still assigned after that is skipped with a warning naming the blocking organizations.
+
+> **Note:** A tenant can have at most 100 templates.
 
 ### YAML Example
 
