@@ -24,6 +24,7 @@ import { RiskAssessment } from './tools/auth0/handlers/riskAssessment';
 import { SupplementalSignals } from './tools/auth0/handlers/supplementalSignals';
 import { RateLimitPolicy } from './tools/auth0/handlers/rateLimitPolicies';
 import { EventStream } from './tools/auth0/handlers/eventStreams';
+import { MetricStream } from './tools/auth0/handlers/metricStreams';
 import { FeatureFlag } from './tools/auth0/handlers/featureFlags';
 import { Variation } from './tools/auth0/handlers/variations';
 import { Segment } from './tools/auth0/handlers/segments';
@@ -186,6 +187,7 @@ export type Assets = Partial<{
   tokenExchangeProfiles: TokenExchangeProfile[] | null;
   rateLimitPolicies: RateLimitPolicy[] | null;
   eventStreams: EventStream[] | null;
+  metricStreams: MetricStream[] | null;
   featureFlags: FeatureFlag[] | null;
   variations: Variation[] | null;
   segments: Segment[] | null;
@@ -266,6 +268,7 @@ export type AssetTypes =
   | 'supplementalSignals'
   | 'rateLimitPolicies'
   | 'eventStreams'
+  | 'metricStreams'
   | 'featureFlags'
   | 'variations'
   | 'segments'

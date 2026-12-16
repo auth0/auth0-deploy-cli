@@ -46,6 +46,7 @@ import * as tokenExchangeProfiles from './tokenExchangeProfiles';
 import * as supplementalSignals from './supplementalSignals';
 import * as rateLimitPolicies from './rateLimitPolicies';
 import * as eventStreams from './eventStreams';
+import * as metricStreams from './metricStreams';
 import * as featureFlags from './featureFlags';
 import * as variations from './variations';
 import * as segments from './segments';
@@ -110,6 +111,7 @@ const auth0ApiHandlers: { [key in AssetTypes]: any } = {
   supplementalSignals,
   rateLimitPolicies,
   eventStreams,
+  metricStreams,
   featureFlags,
   variations,
   segments,

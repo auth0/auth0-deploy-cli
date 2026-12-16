@@ -748,6 +748,20 @@ eventStreams:
       type: action
       configuration:
         action_id: "action-name"
+metricStreams:
+  - name: My OTLP Metric Stream
+    status: enabled
+    subscriptions:
+      - metric_type: auth0.api_request.count
+    destination:
+      type: otlp
+      configuration:
+        endpoint: https://otlp.nr-data.net:4318
+        protocol: http
+        auth_type: api_key
+        auth_header_name: api-key
+        provider: new_relic
+        api_key: "##METRIC_STREAM_OTLP_API_KEY##"
 rateLimitPolicies:
   - resource: oauth_authentication_api
     consumer: client

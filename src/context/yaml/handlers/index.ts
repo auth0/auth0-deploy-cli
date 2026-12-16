@@ -45,6 +45,7 @@ import tokenExchangeProfiles from './tokenExchangeProfiles';
 import supplementalSignals from './supplementalSignals';
 import rateLimitPolicies from './rateLimitPolicies';
 import eventStreams from './eventStreams';
+import metricStreams from './metricStreams';
 import featureFlags from './featureFlags';
 import variations from './variations';
 import segments from './segments';
@@ -112,6 +113,7 @@ const yamlHandlers: { [key in AssetTypes]: YAMLHandler<{ [key: string]: unknown 
   supplementalSignals,
   rateLimitPolicies,
   eventStreams,
+  metricStreams,
   featureFlags,
   variations,
   segments,
