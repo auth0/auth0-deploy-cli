@@ -236,6 +236,93 @@ describe('#actions handler', () => {
       expect(didDeployGetCalled).to.equal(true);
     });
 
+    it('should create action with node26 runtime', async () => {
+      let didCreateGetCalled = false;
+      const actionId = 'new-action-id';
+      const action = {
+        name: 'action-node26',
+        code: 'exports.onExecutePostLogin = async (event, api) => {};',
+        runtime: 'node26',
+        supported_triggers: [
+          {
+            id: 'post-login',
+            version: 'v3',
+          },
+        ],
+      };
+
+      const auth0 = {
+        actions: {
+          get: () => Promise.resolve({ data: { ...action, id: actionId } }),
+          create: (data) => {
+            expect(data.name).to.equal('action-node26');
+            expect(data.runtime).to.equal('node26');
+            didCreateGetCalled = true;
+            return Promise.resolve({ data: { ...data, id: actionId } });
+          },
+          update: () => Promise.resolve({ data: [] }),
+          delete: () => Promise.resolve({ data: [] }),
+          list: () => Promise.resolve({ data: [] }),
+        },
+        pool,
+      };
+
+      const handler = new actions.default({ client: pageClient(auth0), config });
+      const stageFn = Object.getPrototypeOf(handler).processChanges;
+
+      await stageFn.apply(handler, [{ actions: [action] }]);
+
+      expect(didCreateGetCalled).to.equal(true);
+    });
+
+    it('should update action runtime from node22 to node26', async () => {
+      let didUpdateGetCalled = false;
+      const actionId = 'existing-action-id';
+      const action = {
+        name: 'action-node26',
+        code: 'exports.onExecutePostLogin = async (event, api) => {};',
+        runtime: 'node26',
+        supported_triggers: [
+          {
+            id: 'post-login',
+            version: 'v3',
+          },
+        ],
+      };
+
+      const auth0 = {
+        actions: {
+          get: () => Promise.resolve({ data: { ...action, id: actionId } }),
+          create: () => {
+            throw new Error('create should not be called');
+          },
+          update: (id, data) => {
+            expect(id).to.equal(actionId);
+            expect(data.runtime).to.equal('node26');
+            didUpdateGetCalled = true;
+            return Promise.resolve({ data: { ...data, id } });
+          },
+          delete: () => Promise.resolve({ data: [] }),
+          list: () =>
+            mockPagedData({ include_totals: true }, 'actions', [
+              {
+                ...action,
+                id: actionId,
+                runtime: 'node22',
+              },
+            ]),
+        },
+        pool,
+      };
+
+      const handler = new actions.default({ client: pageClient(auth0), config });
+      const stageFn = Object.getPrototypeOf(handler).processChanges;
+
+      await stageFn.apply(handler, [{ actions: [action] }]);
+
+      expect(didUpdateGetCalled).to.equal(true);
+    });
+
     it('should get actions', async () => {
       const code = 'action-code';
 

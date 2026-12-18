@@ -8,6 +8,7 @@ import { setupRecording, testNameToWorkingDirectory } from './e2e-utils';
 import { dump, deploy } from '../../src';
 import { AssetTypes } from '../../src/types';
 import fetch from 'node-fetch';
+import { ManagementClient } from 'auth0';
 
 // Use node.http for recording library
 global.fetch = fetch;
@@ -217,6 +218,60 @@ describe('#end-to-end deploy', function () {
     expect(yaml.actions).to.have.length(0);
     expect(yaml.organizations).to.have.length(0);
     expect(yaml.logStreams).to.have.length(0);
+
+    recordingDone();
+  });
+
+  it('should deploy and dump an action with node26 runtime', async function () {
+    const { recordingDone } = await setupRecording(this.test?.title);
+
+    const actionName = 'Deploy CLI E2E Node26 Action';
+    const AUTH0_INCLUDED_ONLY = ['actions'] as AssetTypes[];
+
+    // Only manage actions and never delete, so other resources on the tenant are untouched
+    await deploy({
+      input_file: `${__dirname}/testdata/node26-action/tenant.yaml`,
+      config: {
+        AUTH0_DOMAIN,
+        AUTH0_CLIENT_ID,
+        AUTH0_CLIENT_SECRET,
+        AUTH0_ACCESS_TOKEN,
+        AUTH0_INCLUDED_ONLY,
+        AUTH0_ALLOW_DELETE: false,
+      },
+    });
+
+    const workDirectory = testNameToWorkingDirectory(this.test?.title);
+
+    await dump({
+      output_folder: workDirectory,
+      format: 'yaml',
+      config: {
+        AUTH0_DOMAIN,
+        AUTH0_CLIENT_ID,
+        AUTH0_CLIENT_SECRET,
+        AUTH0_ACCESS_TOKEN,
+        AUTH0_INCLUDED_ONLY,
+      },
+    });
+
+    const yaml = yamlLoad(fs.readFileSync(path.join(workDirectory, 'tenant.yaml')));
+    const action = yaml.actions.find((a) => a.name === actionName);
+
+    expect(action).to.not.be.undefined;
+    expect(action.runtime).to.equal('node26');
+    expect(action.deployed).to.equal(true);
+
+    // Clean up only the action created by this test
+    const managementClient = new ManagementClient(
+      AUTH0_ACCESS_TOKEN
+        ? { domain: AUTH0_DOMAIN, token: AUTH0_ACCESS_TOKEN }
+        : { domain: AUTH0_DOMAIN, clientId: AUTH0_CLIENT_ID, clientSecret: AUTH0_CLIENT_SECRET }
+    );
+    const { data: remoteActions } = await managementClient.actions.list({ actionName });
+    await Promise.all(
+      remoteActions.map((a) => managementClient.actions.delete(a.id as string, { force: true }))
+    );
 
     recordingDone();
   });

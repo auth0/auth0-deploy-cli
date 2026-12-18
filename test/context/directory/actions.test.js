@@ -223,6 +223,40 @@ describe('#directory context actions', () => {
     );
   });
 
+  it('should process and dump actions with node26 runtime', async () => {
+    const repoDir = path.join(testDataDir, 'directory', 'test-node26');
+    const files = {
+      [constants.ACTIONS_DIRECTORY]: {
+        'code.js': 'exports.onExecutePostLogin = async (event, api) => {};',
+        'action-node26.json': `{
+          "name": "action-node26",
+          "code": "./actions/code.js",
+          "runtime": "node26",
+          "dependencies": [],
+          "secrets": [],
+          "status": "built",
+          "supported_triggers": [{ "id": "post-login", "version": "v3" }],
+          "deployed": true
+        }`,
+      },
+    };
+    createDir(repoDir, files);
+
+    const context = new Context({ AUTH0_INPUT_FILE: repoDir }, mockMgmtClient());
+    await context.loadAssetsFromLocal();
+    expect(context.assets.actions).to.have.lengthOf(1);
+    expect(context.assets.actions[0].runtime).to.equal('node26');
+
+    const dumpDir = path.join(testDataDir, 'directory', 'test-node26-dump');
+    cleanThenMkdir(dumpDir);
+    const dumpContext = new Context({ AUTH0_INPUT_FILE: dumpDir }, mockMgmtClient());
+    dumpContext.assets.actions = context.assets.actions;
+    await handler.dump(dumpContext);
+
+    const dumped = loadJSON(path.join(dumpDir, constants.ACTIONS_DIRECTORY, 'action-node26.json'));
+    expect(dumped.runtime).to.equal('node26');
+  });
+
   it('should dump actions with identifiers when AUTH0_EXPORT_IDENTIFIERS is true', async () => {
     const actionName = 'action-with-id';
     const dir = path.join(testDataDir, 'directory', 'test3-with-id');

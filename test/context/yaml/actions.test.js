@@ -128,6 +128,39 @@ describe('#YAML context actions', () => {
     );
   });
 
+  it('should process and dump actions with node26 runtime', async () => {
+    const dir = path.join(testDataDir, 'yaml', 'action-node26');
+    cleanThenMkdir(dir);
+
+    const codeFile = path.join(dir, 'code.js');
+    fs.writeFileSync(codeFile, 'exports.onExecutePostLogin = async (event, api) => {};');
+
+    const yaml = `
+    actions:
+      - name: action-node26
+        code: "${codeFile}"
+        runtime: node26
+        dependencies: []
+        deployed: true
+        secrets: []
+        status: built
+        supported_triggers:
+          - id: post-login
+            version: v3
+    `;
+    const yamlFile = path.join(dir, 'tenant.yaml');
+    fs.writeFileSync(yamlFile, yaml);
+
+    const context = new Context({ AUTH0_INPUT_FILE: yamlFile }, mockMgmtClient());
+    await context.loadAssetsFromLocal();
+    expect(context.assets.actions).to.have.lengthOf(1);
+    expect(context.assets.actions[0].runtime).to.equal('node26');
+
+    const dumped = await handler.dump(context);
+    expect(dumped.actions).to.have.lengthOf(1);
+    expect(dumped.actions[0].runtime).to.equal('node26');
+  });
+
   it('should dump actions with identifiers when AUTH0_EXPORT_IDENTIFIERS is true', async () => {
     const dir = path.join(testDataDir, 'yaml', 'actionsDumpWithId');
     cleanThenMkdir(dir);
