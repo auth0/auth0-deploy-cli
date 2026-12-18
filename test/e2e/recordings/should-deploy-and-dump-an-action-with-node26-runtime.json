@@ -1,0 +1,573 @@
+[
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/actions/modules?page=0&per_page=100",
+        "body": "",
+        "status": 200,
+        "response": {
+            "modules": [
+                {
+                    "id": "16752ab0-65bf-4140-b4d9-5f2346b7efc0",
+                    "name": "integration-test-module-versions",
+                    "code": "module.exports = {}",
+                    "dependencies": [
+                        {
+                            "name": "lodash",
+                            "version": "4.0.0"
+                        }
+                    ],
+                    "secrets": [
+                        {
+                            "name": "SECRET",
+                            "updated_at": "2026-12-18T09:32:38.547138Z"
+                        }
+                    ],
+                    "all_changes_published": true,
+                    "actions_using_module_total": 0,
+                    "updated_at": "2026-12-18T09:32:38.547138Z",
+                    "latest_version_number": 1
+                },
+                {
+                    "id": "b708c636-f9fc-40cc-8c51-386c030c20f3",
+                    "name": "integration-test-module3",
+                    "code": "module.exports = {}",
+                    "dependencies": [],
+                    "secrets": [],
+                    "all_changes_published": true,
+                    "actions_using_module_total": 0,
+                    "updated_at": "2026-12-18T09:32:34.353348Z",
+                    "latest_version_number": 1
+                },
+                {
+                    "id": "328dac92-796b-45a0-9ec8-368c7f4ef8ec",
+                    "name": "integration-test-module2",
+                    "code": "module.exports = {}",
+                    "dependencies": [
+                        {
+                            "name": "lodash",
+                            "version": "4.0.0"
+                        }
+                    ],
+                    "secrets": [
+                        {
+                            "name": "SECRET",
+                            "updated_at": "2026-12-18T09:32:34.157631Z"
+                        }
+                    ],
+                    "all_changes_published": false,
+                    "actions_using_module_total": 0,
+                    "updated_at": "2026-12-18T09:32:34.157631Z"
+                },
+                {
+                    "id": "5563453c-a549-4acf-9029-c867e0e02acd",
+                    "name": "integration-test-module1",
+                    "code": "module.exports = {}",
+                    "dependencies": [
+                        {
+                            "name": "lodash",
+                            "version": "4.0.0"
+                        }
+                    ],
+                    "secrets": [
+                        {
+                            "name": "SECRET",
+                            "updated_at": "2026-12-18T09:32:33.969963Z"
+                        }
+                    ],
+                    "all_changes_published": false,
+                    "actions_using_module_total": 0,
+                    "updated_at": "2026-12-18T09:32:33.969963Z"
+                }
+            ],
+            "total": 4,
+            "page": 0,
+            "per_page": 100
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/actions/actions?page=0&per_page=100",
+        "body": "",
+        "status": 200,
+        "response": {
+            "actions": [
+                {
+                    "id": "7343e5b6-605b-4750-8858-8d6160f3f010",
+                    "name": "integration-test-action1",
+                    "supported_triggers": [
+                        {
+                            "id": "post-login",
+                            "version": "v3"
+                        }
+                    ],
+                    "created_at": "2026-12-18T09:32:39.125329259Z",
+                    "updated_at": "2026-12-18T09:32:39.137080776Z",
+                    "code": "function() {}",
+                    "dependencies": [
+                        {
+                            "name": "lodash",
+                            "version": "4.0.0"
+                        }
+                    ],
+                    "runtime": "node18",
+                    "status": "built",
+                    "secrets": [
+                        {
+                            "name": "SECRET",
+                            "updated_at": "2026-12-18T09:32:39.137080776Z"
+                        }
+                    ],
+                    "all_changes_deployed": false
+                },
+                {
+                    "id": "c7e680dc-372e-4ce9-9f7c-097215ce3230",
+                    "name": "integration-test-action2",
+                    "supported_triggers": [
+                        {
+                            "id": "post-login",
+                            "version": "v3"
+                        }
+                    ],
+                    "created_at": "2026-12-18T09:32:39.525457379Z",
+                    "updated_at": "2026-12-18T09:32:39.540822764Z",
+                    "code": "function() {}",
+                    "dependencies": [
+                        {
+                            "name": "lodash",
+                            "version": "4.0.0"
+                        }
+                    ],
+                    "runtime": "node18",
+                    "status": "built",
+                    "secrets": [
+                        {
+                            "name": "SECRET",
+                            "updated_at": "2026-12-18T09:32:39.540822764Z"
+                        }
+                    ],
+                    "all_changes_deployed": false
+                },
+                {
+                    "id": "a88731f9-aec6-4f20-8a59-986ee78e017f",
+                    "name": "integration-test-action-node26",
+                    "supported_triggers": [
+                        {
+                            "id": "post-login",
+                            "version": "v3"
+                        }
+                    ],
+                    "created_at": "2026-12-18T09:32:41.029958036Z",
+                    "updated_at": "2026-12-18T09:32:41.036520199Z",
+                    "code": "function() {}",
+                    "dependencies": [],
+                    "runtime": "node26",
+                    "status": "built",
+                    "secrets": [],
+                    "all_changes_deployed": false
+                }
+            ],
+            "total": 3,
+            "per_page": 100
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "POST",
+        "path": "/api/v2/actions/actions",
+        "body": {
+            "name": "Deploy CLI E2E Node26 Action",
+            "code": "/**\n * Handler that will be called during the execution of a PostLogin flow.\n *\n * @param {Event} event - Details about the user and the context in which they are logging in.\n * @param {PostLoginAPI} api - Interface whose methods can be used to change the behavior of the login.\n */\nexports.onExecutePostLogin = async (event, api) => {};\n",
+            "dependencies": [],
+            "runtime": "node26",
+            "secrets": [],
+            "supported_triggers": [
+                {
+                    "id": "post-login",
+                    "version": "v3"
+                }
+            ]
+        },
+        "status": 201,
+        "response": {
+            "id": "e5d20b59-c1a9-4d30-a52a-69249103a606",
+            "name": "Deploy CLI E2E Node26 Action",
+            "supported_triggers": [
+                {
+                    "id": "post-login",
+                    "version": "v3"
+                }
+            ],
+            "created_at": "2026-12-18T09:33:13.978979204Z",
+            "updated_at": "2026-12-18T09:33:13.994010071Z",
+            "code": "/**\n * Handler that will be called during the execution of a PostLogin flow.\n *\n * @param {Event} event - Details about the user and the context in which they are logging in.\n * @param {PostLoginAPI} api - Interface whose methods can be used to change the behavior of the login.\n */\nexports.onExecutePostLogin = async (event, api) => {};\n",
+            "dependencies": [],
+            "runtime": "node26",
+            "status": "pending",
+            "secrets": [],
+            "all_changes_deployed": false
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/actions/actions?page=0&per_page=100",
+        "body": "",
+        "status": 200,
+        "response": {
+            "actions": [
+                {
+                    "id": "7343e5b6-605b-4750-8858-8d6160f3f010",
+                    "name": "integration-test-action1",
+                    "supported_triggers": [
+                        {
+                            "id": "post-login",
+                            "version": "v3"
+                        }
+                    ],
+                    "created_at": "2026-12-18T09:32:39.125329259Z",
+                    "updated_at": "2026-12-18T09:32:39.137080776Z",
+                    "code": "function() {}",
+                    "dependencies": [
+                        {
+                            "name": "lodash",
+                            "version": "4.0.0"
+                        }
+                    ],
+                    "runtime": "node18",
+                    "status": "built",
+                    "secrets": [
+                        {
+                            "name": "SECRET",
+                            "updated_at": "2026-12-18T09:32:39.137080776Z"
+                        }
+                    ],
+                    "all_changes_deployed": false
+                },
+                {
+                    "id": "c7e680dc-372e-4ce9-9f7c-097215ce3230",
+                    "name": "integration-test-action2",
+                    "supported_triggers": [
+                        {
+                            "id": "post-login",
+                            "version": "v3"
+                        }
+                    ],
+                    "created_at": "2026-12-18T09:32:39.525457379Z",
+                    "updated_at": "2026-12-18T09:32:39.540822764Z",
+                    "code": "function() {}",
+                    "dependencies": [
+                        {
+                            "name": "lodash",
+                            "version": "4.0.0"
+                        }
+                    ],
+                    "runtime": "node18",
+                    "status": "built",
+                    "secrets": [
+                        {
+                            "name": "SECRET",
+                            "updated_at": "2026-12-18T09:32:39.540822764Z"
+                        }
+                    ],
+                    "all_changes_deployed": false
+                },
+                {
+                    "id": "a88731f9-aec6-4f20-8a59-986ee78e017f",
+                    "name": "integration-test-action-node26",
+                    "supported_triggers": [
+                        {
+                            "id": "post-login",
+                            "version": "v3"
+                        }
+                    ],
+                    "created_at": "2026-12-18T09:32:41.029958036Z",
+                    "updated_at": "2026-12-18T09:32:41.036520199Z",
+                    "code": "function() {}",
+                    "dependencies": [],
+                    "runtime": "node26",
+                    "status": "built",
+                    "secrets": [],
+                    "all_changes_deployed": false
+                },
+                {
+                    "id": "e5d20b59-c1a9-4d30-a52a-69249103a606",
+                    "name": "Deploy CLI E2E Node26 Action",
+                    "supported_triggers": [
+                        {
+                            "id": "post-login",
+                            "version": "v3"
+                        }
+                    ],
+                    "created_at": "2026-12-18T09:33:13.978979204Z",
+                    "updated_at": "2026-12-18T09:33:13.994010071Z",
+                    "code": "/**\n * Handler that will be called during the execution of a PostLogin flow.\n *\n * @param {Event} event - Details about the user and the context in which they are logging in.\n * @param {PostLoginAPI} api - Interface whose methods can be used to change the behavior of the login.\n */\nexports.onExecutePostLogin = async (event, api) => {};\n",
+                    "dependencies": [],
+                    "runtime": "node26",
+                    "status": "built",
+                    "secrets": [],
+                    "all_changes_deployed": false
+                }
+            ],
+            "total": 4,
+            "per_page": 100
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "POST",
+        "path": "/api/v2/actions/actions/e5d20b59-c1a9-4d30-a52a-69249103a606/deploy",
+        "body": "",
+        "status": 200,
+        "response": {
+            "code": "/**\n * Handler that will be called during the execution of a PostLogin flow.\n *\n * @param {Event} event - Details about the user and the context in which they are logging in.\n * @param {PostLoginAPI} api - Interface whose methods can be used to change the behavior of the login.\n */\nexports.onExecutePostLogin = async (event, api) => {};\n",
+            "dependencies": [],
+            "id": "14e104ad-8d4c-46bd-aa56-5a75fdf557c8",
+            "deployed": false,
+            "number": 1,
+            "secrets": [],
+            "status": "built",
+            "created_at": "2026-12-18T09:33:14.970551272Z",
+            "updated_at": "2026-12-18T09:33:14.970551272Z",
+            "runtime": "node26",
+            "supported_triggers": [
+                {
+                    "id": "post-login",
+                    "version": "v3"
+                }
+            ],
+            "action": {
+                "id": "e5d20b59-c1a9-4d30-a52a-69249103a606",
+                "name": "Deploy CLI E2E Node26 Action",
+                "supported_triggers": [
+                    {
+                        "id": "post-login",
+                        "version": "v3"
+                    }
+                ],
+                "created_at": "2026-12-18T09:33:13.978979204Z",
+                "updated_at": "2026-12-18T09:33:13.978979204Z",
+                "all_changes_deployed": false
+            }
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/actions/actions?page=0&per_page=100",
+        "body": "",
+        "status": 200,
+        "response": {
+            "actions": [
+                {
+                    "id": "7343e5b6-605b-4750-8858-8d6160f3f010",
+                    "name": "integration-test-action1",
+                    "supported_triggers": [
+                        {
+                            "id": "post-login",
+                            "version": "v3"
+                        }
+                    ],
+                    "created_at": "2026-12-18T09:32:39.125329259Z",
+                    "updated_at": "2026-12-18T09:32:39.137080776Z",
+                    "code": "function() {}",
+                    "dependencies": [
+                        {
+                            "name": "lodash",
+                            "version": "4.0.0"
+                        }
+                    ],
+                    "runtime": "node18",
+                    "status": "built",
+                    "secrets": [
+                        {
+                            "name": "SECRET",
+                            "updated_at": "2026-12-18T09:32:39.137080776Z"
+                        }
+                    ],
+                    "all_changes_deployed": false
+                },
+                {
+                    "id": "c7e680dc-372e-4ce9-9f7c-097215ce3230",
+                    "name": "integration-test-action2",
+                    "supported_triggers": [
+                        {
+                            "id": "post-login",
+                            "version": "v3"
+                        }
+                    ],
+                    "created_at": "2026-12-18T09:32:39.525457379Z",
+                    "updated_at": "2026-12-18T09:32:39.540822764Z",
+                    "code": "function() {}",
+                    "dependencies": [
+                        {
+                            "name": "lodash",
+                            "version": "4.0.0"
+                        }
+                    ],
+                    "runtime": "node18",
+                    "status": "built",
+                    "secrets": [
+                        {
+                            "name": "SECRET",
+                            "updated_at": "2026-12-18T09:32:39.540822764Z"
+                        }
+                    ],
+                    "all_changes_deployed": false
+                },
+                {
+                    "id": "a88731f9-aec6-4f20-8a59-986ee78e017f",
+                    "name": "integration-test-action-node26",
+                    "supported_triggers": [
+                        {
+                            "id": "post-login",
+                            "version": "v3"
+                        }
+                    ],
+                    "created_at": "2026-12-18T09:32:41.029958036Z",
+                    "updated_at": "2026-12-18T09:32:41.036520199Z",
+                    "code": "function() {}",
+                    "dependencies": [],
+                    "runtime": "node26",
+                    "status": "built",
+                    "secrets": [],
+                    "all_changes_deployed": false
+                },
+                {
+                    "id": "e5d20b59-c1a9-4d30-a52a-69249103a606",
+                    "name": "Deploy CLI E2E Node26 Action",
+                    "supported_triggers": [
+                        {
+                            "id": "post-login",
+                            "version": "v3"
+                        }
+                    ],
+                    "created_at": "2026-12-18T09:33:13.978979204Z",
+                    "updated_at": "2026-12-18T09:33:13.994010071Z",
+                    "code": "/**\n * Handler that will be called during the execution of a PostLogin flow.\n *\n * @param {Event} event - Details about the user and the context in which they are logging in.\n * @param {PostLoginAPI} api - Interface whose methods can be used to change the behavior of the login.\n */\nexports.onExecutePostLogin = async (event, api) => {};\n",
+                    "dependencies": [],
+                    "runtime": "node26",
+                    "status": "built",
+                    "secrets": [],
+                    "current_version": {
+                        "id": "14e104ad-8d4c-46bd-aa56-5a75fdf557c8",
+                        "code": "/**\n * Handler that will be called during the execution of a PostLogin flow.\n *\n * @param {Event} event - Details about the user and the context in which they are logging in.\n * @param {PostLoginAPI} api - Interface whose methods can be used to change the behavior of the login.\n */\nexports.onExecutePostLogin = async (event, api) => {};\n",
+                        "runtime": "node26",
+                        "status": "BUILT",
+                        "number": 1,
+                        "build_time": "2026-12-18T09:33:15.055823995Z",
+                        "created_at": "2026-12-18T09:33:14.970551272Z",
+                        "updated_at": "2026-12-18T09:33:15.056425906Z"
+                    },
+                    "deployed_version": {
+                        "code": "/**\n * Handler that will be called during the execution of a PostLogin flow.\n *\n * @param {Event} event - Details about the user and the context in which they are logging in.\n * @param {PostLoginAPI} api - Interface whose methods can be used to change the behavior of the login.\n */\nexports.onExecutePostLogin = async (event, api) => {};\n",
+                        "dependencies": [],
+                        "id": "14e104ad-8d4c-46bd-aa56-5a75fdf557c8",
+                        "deployed": true,
+                        "number": 1,
+                        "built_at": "2026-12-18T09:33:15.055823995Z",
+                        "secrets": [],
+                        "status": "built",
+                        "created_at": "2026-12-18T09:33:14.970551272Z",
+                        "updated_at": "2026-12-18T09:33:15.056425906Z",
+                        "runtime": "node26",
+                        "supported_triggers": [
+                            {
+                                "id": "post-login",
+                                "version": "v3"
+                            }
+                        ]
+                    },
+                    "all_changes_deployed": true
+                }
+            ],
+            "total": 4,
+            "per_page": 100
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "GET",
+        "path": "/api/v2/actions/actions?actionName=Deploy%20CLI%20E2E%20Node26%20Action&page=0&per_page=50",
+        "body": "",
+        "status": 200,
+        "response": {
+            "actions": [
+                {
+                    "id": "e5d20b59-c1a9-4d30-a52a-69249103a606",
+                    "name": "Deploy CLI E2E Node26 Action",
+                    "supported_triggers": [
+                        {
+                            "id": "post-login",
+                            "version": "v3"
+                        }
+                    ],
+                    "created_at": "2026-12-18T09:33:13.978979204Z",
+                    "updated_at": "2026-12-18T09:33:13.994010071Z",
+                    "code": "/**\n * Handler that will be called during the execution of a PostLogin flow.\n *\n * @param {Event} event - Details about the user and the context in which they are logging in.\n * @param {PostLoginAPI} api - Interface whose methods can be used to change the behavior of the login.\n */\nexports.onExecutePostLogin = async (event, api) => {};\n",
+                    "dependencies": [],
+                    "runtime": "node26",
+                    "status": "built",
+                    "secrets": [],
+                    "current_version": {
+                        "id": "14e104ad-8d4c-46bd-aa56-5a75fdf557c8",
+                        "code": "/**\n * Handler that will be called during the execution of a PostLogin flow.\n *\n * @param {Event} event - Details about the user and the context in which they are logging in.\n * @param {PostLoginAPI} api - Interface whose methods can be used to change the behavior of the login.\n */\nexports.onExecutePostLogin = async (event, api) => {};\n",
+                        "runtime": "node26",
+                        "status": "BUILT",
+                        "number": 1,
+                        "build_time": "2026-12-18T09:33:15.055823995Z",
+                        "created_at": "2026-12-18T09:33:14.970551272Z",
+                        "updated_at": "2026-12-18T09:33:15.056425906Z"
+                    },
+                    "deployed_version": {
+                        "code": "/**\n * Handler that will be called during the execution of a PostLogin flow.\n *\n * @param {Event} event - Details about the user and the context in which they are logging in.\n * @param {PostLoginAPI} api - Interface whose methods can be used to change the behavior of the login.\n */\nexports.onExecutePostLogin = async (event, api) => {};\n",
+                        "dependencies": [],
+                        "id": "14e104ad-8d4c-46bd-aa56-5a75fdf557c8",
+                        "deployed": true,
+                        "number": 1,
+                        "built_at": "2026-12-18T09:33:15.055823995Z",
+                        "secrets": [],
+                        "status": "built",
+                        "created_at": "2026-12-18T09:33:14.970551272Z",
+                        "updated_at": "2026-12-18T09:33:15.056425906Z",
+                        "runtime": "node26",
+                        "supported_triggers": [
+                            {
+                                "id": "post-login",
+                                "version": "v3"
+                            }
+                        ]
+                    },
+                    "all_changes_deployed": true
+                }
+            ],
+            "total": 1,
+            "per_page": 50
+        },
+        "rawHeaders": [],
+        "responseIsBinary": false
+    },
+    {
+        "scope": "https://deploy-cli-dev.eu.auth0.com:443",
+        "method": "DELETE",
+        "path": "/api/v2/actions/actions/e5d20b59-c1a9-4d30-a52a-69249103a606?force=true",
+        "body": "",
+        "status": 204,
+        "response": "",
+        "rawHeaders": [],
+        "responseIsBinary": false
+    }
+]
