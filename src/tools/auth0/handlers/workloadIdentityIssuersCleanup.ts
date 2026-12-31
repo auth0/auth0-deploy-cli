@@ -1,7 +1,7 @@
 import DefaultHandler, { order } from './default';
 import { Assets, CalculatedChanges } from '../../../types';
 import { paginate } from '../client';
-import { hasWorkloadFederationIssuer } from '../../utils';
+import { hasWorkloadFederationIssuer, isDeleteAllowed } from '../../utils';
 import ValidationError from '../../validationError';
 import WorkloadIdentityIssuersHandler, { WorkloadIdentityIssuer } from './workloadIdentityIssuers';
 import { Client, findClientByIdOrName, managedClientFilter } from './clients';
@@ -24,7 +24,7 @@ export default class WorkloadIdentityIssuersCleanupHandler extends WorkloadIdent
   async validate(assets: Assets): Promise<void> {
     if (
       !assets.workloadIdentityIssuers ||
-      !this.config('AUTH0_ALLOW_DELETE') ||
+      !isDeleteAllowed(this.config) ||
       !(await this.isAvailable(false))
     ) {
       return;

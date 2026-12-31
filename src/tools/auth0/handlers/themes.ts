@@ -2,7 +2,7 @@ import { Management } from 'auth0';
 import { Assets, CalculatedChanges } from '../../../types';
 import log from '../../../logger';
 import DefaultHandler, { order } from './default';
-import { isDryRun } from '../../utils';
+import { isDeleteAllowed, isDryRun } from '../../utils';
 import { calculateDryRunChanges } from '../../calculateDryRunChanges';
 
 /**
@@ -542,7 +542,7 @@ export default class ThemesHandler extends DefaultHandler {
   }
 
   async deleteThemes(): Promise<void> {
-    if (!this.config('AUTH0_ALLOW_DELETE')) {
+    if (!isDeleteAllowed(this.config)) {
       return;
     }
 

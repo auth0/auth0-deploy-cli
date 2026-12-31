@@ -1,6 +1,12 @@
 import { Management } from 'auth0';
 import ValidationError from '../../validationError';
-import { convertJsonToString, stripFields, duplicateItems, isDeprecatedError } from '../../utils';
+import {
+  convertJsonToString,
+  stripFields,
+  duplicateItems,
+  isDeprecatedError,
+  isDeleteAllowed,
+} from '../../utils';
 import DefaultHandler from './default';
 import log from '../../../logger';
 import { calculateChanges } from '../../calculateChanges';
@@ -117,7 +123,7 @@ export default class RulesHandler extends DefaultHandler {
       assets: rules,
       existing,
       identifiers: this.identifiers,
-      allowDelete: !!this.config('AUTH0_ALLOW_DELETE'),
+      allowDelete: isDeleteAllowed(this.config),
     });
     // Figure out the rules that need to be re-ordered
     const futureRules = [...create, ...update];

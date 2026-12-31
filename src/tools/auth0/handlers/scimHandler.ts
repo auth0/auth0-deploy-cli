@@ -4,6 +4,7 @@ import { Management } from 'auth0';
 import { Asset, Auth0APIClient } from '../../../types';
 import log from '../../../logger';
 import { ConfigFunction } from '../../../configFactory';
+import { isDeleteAllowed } from '../../utils';
 
 interface IdMapValue {
   strategy: string;
@@ -325,7 +326,7 @@ export default class ScimHandler {
         if (this.scimScopes.update) {
           await this.updateScimConfiguration(connectionId, scimBodyParams);
         }
-      } else if (this.config('AUTH0_ALLOW_DELETE')) {
+      } else if (isDeleteAllowed(this.config)) {
         if (this.scimScopes.delete) {
           await this.deleteScimConfiguration(connectionId);
         }

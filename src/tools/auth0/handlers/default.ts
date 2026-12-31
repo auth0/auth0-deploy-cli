@@ -8,6 +8,7 @@ import {
   stripObfuscatedFieldsFromPayload,
   stripUnresolvedPlaceholders,
   detectInsufficientScopeError,
+  isDeleteAllowed,
 } from '../../utils';
 import log from '../../../logger';
 import { calculateChanges } from '../../calculateChanges';
@@ -357,7 +358,7 @@ export default class APIHandler {
     return calculateChanges({
       handler: this,
       assets: typeAssets,
-      allowDelete: !!this.config('AUTH0_ALLOW_DELETE'),
+      allowDelete: isDeleteAllowed(this.config),
       // @ts-ignore TODO: investigate what happens when `existing` is null
       existing,
       identifiers: this.identifiers,

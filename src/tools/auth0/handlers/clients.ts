@@ -8,7 +8,11 @@ import { calculateChanges } from '../../calculateChanges';
 import { getConnectionProfile } from './connectionProfiles';
 import { getUserAttributeProfiles } from './userAttributeProfiles';
 import log from '../../../logger';
-import { shouldExcludeThirdPartyClients, writeSkippingUnavailableFields } from '../../utils';
+import {
+  isDeleteAllowed,
+  shouldExcludeThirdPartyClients,
+  writeSkippingUnavailableFields,
+} from '../../utils';
 import ValidationError from '../../validationError';
 import {
   assertWorkloadFederationAvailable,
@@ -936,7 +940,7 @@ export default class ClientHandler extends DefaultAPIHandler {
     }
 
     const existing = await this.getType();
-    const allowDelete = !!this.config('AUTH0_ALLOW_DELETE');
+    const allowDelete = isDeleteAllowed(this.config);
 
     const managedClients = this.getManagedConfigClients(clients);
     const cimdClients = managedClients.filter((c: Client) => this.isCimdClient(c));

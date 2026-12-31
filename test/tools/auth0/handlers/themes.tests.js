@@ -391,6 +391,56 @@ describe('#themes handler', () => {
     expect(auth0.branding.themes.create.called).to.equal(false);
   });
 
+  it('should not delete the theme when AUTH0_ALLOW_DELETE is the string false from an environment variable', async () => {
+    const config = {
+      AUTH0_ALLOW_DELETE: 'false',
+    };
+
+    const auth0 = {
+      branding: {
+        themes: {
+          getDefault: stub().returns(
+            Promise.reject(new Error('getDefault should not have been called'))
+          ),
+          create: stub().returns(Promise.reject(new Error('create should not have been called'))),
+          update: stub().returns(Promise.reject(new Error('update should not have been called'))),
+          delete: stub().returns(Promise.reject(new Error('delete should not have been called'))),
+        },
+      },
+    };
+
+    const handler = new ThemesHandler({ client: auth0, config: (key) => config[key] });
+    const assets = { themes: [] };
+
+    await handler.processChanges(assets);
+
+    expect(auth0.branding.themes.getDefault.called).to.equal(false);
+    expect(auth0.branding.themes.delete.called).to.equal(false);
+  });
+
+  it('should delete the theme when AUTH0_ALLOW_DELETE is the string true from an environment variable', async () => {
+    const theme = mockTheme({ withThemeId: 'delete-me' });
+    const config = {
+      AUTH0_ALLOW_DELETE: 'true',
+    };
+
+    const auth0 = {
+      branding: {
+        themes: {
+          getDefault: stub().returns(Promise.resolve(theme)),
+          delete: stub().returns(Promise.resolve(undefined)),
+        },
+      },
+    };
+
+    const handler = new ThemesHandler({ client: auth0, config: (key) => config[key] });
+    const assets = { themes: [] };
+
+    await handler.processChanges(assets);
+
+    expect(auth0.branding.themes.delete.calledWith('delete-me')).to.equal(true);
+  });
+
   describe('#themes dryRunChanges', () => {
     it('should produce no create/delete when local theme lacks themeId (exported without --export_ids)', async () => {
       const remoteTheme = mockTheme({ withThemeId: 'remote-theme-id' });

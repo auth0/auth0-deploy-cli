@@ -495,6 +495,25 @@ describe('ScimHandler', () => {
       expect(handler.deleteScimConfiguration.called).to.be.false;
     });
 
+    it('should not delete SCIM configuration during updateOverride when AUTH0_ALLOW_DELETE is the string false from an environment variable', async () => {
+      const connectionId = 'con_kzpLY0Afi4I8lvwM';
+      const bodyParams = {};
+
+      mockConnectionsManager.update.resolves({ id: 'con_kzpLY0Afi4I8lvwM' });
+      handler.idMap.set('con_kzpLY0Afi4I8lvwM', {
+        strategy: 'samlp',
+        scimConfiguration: { mapping: [], user_id_attribute: 'id' },
+      });
+      handler.deleteScimConfiguration = sinon
+        .stub()
+        .resolves({ connection_id: 'con_kzpLY0Afi4I8lvwM' });
+      handler.config.returns('false');
+
+      await handler.updateOverride(connectionId, bodyParams);
+      expect(mockConnectionsManager.update.calledOnce).to.be.true;
+      expect(handler.deleteScimConfiguration.called).to.be.false;
+    });
+
     it('should handle errors gracefully during updateOverride', async () => {
       const connectionId = 'con_kzpLY0Afi4I8lvwM';
       const bodyParams = { scim_configuration: { mapping: [], user_id_attribute: 'id' } };
