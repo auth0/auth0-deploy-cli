@@ -1727,6 +1727,45 @@ describe('#clients handler', () => {
       expect(newOnlyClient.cross_origin_authentication).to.equal(false);
     });
 
+    it('should keep client_metadata keys missing from the config when AUTH0_ALLOW_DELETE is the string false from an environment variable', async () => {
+      let updatePayload;
+      const auth0 = {
+        clients: {
+          create: () => Promise.resolve({ data: {} }),
+          update: function (clientId, data) {
+            updatePayload = data;
+            return Promise.resolve({ data });
+          },
+          delete: () => Promise.resolve({ data: [] }),
+          list: (params) =>
+            mockPagedData(params, 'clients', [
+              {
+                client_id: 'client1',
+                name: 'someClient',
+                client_metadata: { team: 'web', owner: 'alice' },
+              },
+            ]),
+        },
+        connectionProfiles: { list: (params) => mockPagedData(params, 'connectionProfiles', []) },
+        userAttributeProfiles: {
+          list: (params) => mockPagedData(params, 'userAttributeProfiles', []),
+        },
+        pool,
+      };
+      const envFalse = (key) => ({ ...config.data, AUTH0_ALLOW_DELETE: 'false' }[key]);
+
+      const handler = new clients.default({ client: pageClient(auth0), config: envFalse });
+      const stageFn = Object.getPrototypeOf(handler).processChanges;
+
+      await withCapturedWarnings(() =>
+        stageFn.apply(handler, [
+          { clients: [{ name: 'someClient', client_metadata: { team: 'web' } }] },
+        ])
+      );
+
+      expect(updatePayload.client_metadata).to.deep.equal({ team: 'web' });
+    });
+
     it('should update client', async () => {
       const auth0 = {
         clients: {

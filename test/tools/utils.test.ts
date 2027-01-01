@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import {
   getEnabledClients,
+  isDeleteAllowed,
   isDryRun,
   sortGuardianFactors,
   writeSkippingUnavailableOidcSupport,
@@ -183,6 +184,33 @@ describe('#isDryRun', () => {
   it('should return false when config is not a function', () => {
     expect(isDryRun('not-a-function' as any)).to.be.false;
     expect(isDryRun(null as any)).to.be.false;
+  });
+});
+
+describe('#isDeleteAllowed', () => {
+  const configWith = (value: unknown) => (key: string) =>
+    key === 'AUTH0_ALLOW_DELETE' ? value : undefined;
+
+  it('should return true when config returns boolean true', () => {
+    expect(isDeleteAllowed(configWith(true))).to.be.true;
+  });
+
+  it('should return true when config returns string "true"', () => {
+    expect(isDeleteAllowed(configWith('true'))).to.be.true;
+  });
+
+  it('should return false when config returns string "false"', () => {
+    expect(isDeleteAllowed(configWith('false'))).to.be.false;
+  });
+
+  it('should return false when config returns boolean false or undefined', () => {
+    expect(isDeleteAllowed(configWith(false))).to.be.false;
+    expect(isDeleteAllowed(configWith(undefined))).to.be.false;
+  });
+
+  it('should return false when config is not a function', () => {
+    expect(isDeleteAllowed('not-a-function' as any)).to.be.false;
+    expect(isDeleteAllowed(null as any)).to.be.false;
   });
 });
 

@@ -4,7 +4,7 @@ import { calculateChanges } from '../../calculateChanges';
 import log from '../../../logger';
 import { Asset, Assets, CalculatedChanges } from '../../../types';
 import { paginate } from '../client';
-import { isDryRun } from '../../utils';
+import { isDeleteAllowed, isDryRun } from '../../utils';
 
 export const schema = {
   type: 'array',
@@ -263,7 +263,7 @@ export default class RolesHandler extends DefaultHandler {
       assets: roles,
       existing,
       identifiers: this.identifiers,
-      allowDelete: !!this.config('AUTH0_ALLOW_DELETE'),
+      allowDelete: isDeleteAllowed(this.config),
     });
     log.debug(
       `Start processChanges for roles [delete:${changes.del.length}] [update:${changes.update.length}], [create:${changes.create.length}]`

@@ -440,6 +440,19 @@ describe('#workloadIdentityIssuers handler', () => {
         return undefined;
       };
 
+      it('should skip the check when AUTH0_ALLOW_DELETE is the string false from an environment variable', async () => {
+        const envFalse = (key) =>
+          ({ AUTH0_CLIENT_ID: 'client_id', AUTH0_ALLOW_DELETE: 'false' }[key]);
+
+        const error = await validateWith({
+          cfg: envFalse,
+          tenantClients: [wfClient('Pipeline', 'wii_github')],
+          assets: { clients: [wfClient('Pipeline', githubIssuer.issuer)] },
+        });
+
+        expect(error).to.equal(undefined);
+      });
+
       it('should reject deleting an issuer used by a client that stays in the configuration', async () => {
         const error = await validateWith({
           tenantClients: [wfClient('Pipeline', 'wii_github')],

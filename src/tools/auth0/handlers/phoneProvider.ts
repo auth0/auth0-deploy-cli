@@ -2,7 +2,7 @@ import { Management } from 'auth0';
 import DefaultHandler, { order } from './default';
 import { Assets } from '../../../types';
 import log from '../../../logger';
-import { isDryRun } from '../../utils';
+import { isDeleteAllowed, isDryRun } from '../../utils';
 
 const TwilioConfigurationSchema = {
   type: 'object',
@@ -155,7 +155,7 @@ export default class PhoneProviderHandler extends DefaultHandler {
   }
 
   async deletePhoneProviders(): Promise<void> {
-    if (!this.config('AUTH0_ALLOW_DELETE')) {
+    if (!isDeleteAllowed(this.config)) {
       return;
     }
 

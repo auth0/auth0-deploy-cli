@@ -562,6 +562,12 @@ export function isDryRun(config: ConfigFunction): boolean {
   return config('AUTH0_DRY_RUN') === true || config('AUTH0_DRY_RUN') === 'true';
 }
 
+// A value set through an environment variable arrives as a string, and the string 'false' is truthy
+export function isDeleteAllowed(config: ConfigFunction): boolean {
+  if (typeof config !== 'function') return false;
+  return config('AUTH0_ALLOW_DELETE') === true || config('AUTH0_ALLOW_DELETE') === 'true';
+}
+
 // Print a message to the CLI message console
 export function printCLIMessage(message: string, callback?: (error?: Error | null) => void): void {
   process.stdout.write(message + '\n', callback);

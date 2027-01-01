@@ -6,7 +6,7 @@ import log from '../../../logger';
 import { Asset, Assets, CalculatedChanges } from '../../../types';
 import { paginate } from '../client';
 import { convertClientIdToName } from '../../../utils';
-import { isDryRun } from '../../utils';
+import { isDeleteAllowed, isDryRun } from '../../utils';
 import ValidationError from '../../validationError';
 import { Client, excludeDynamicCimdClients, isDynamicCimdClient } from './clients';
 import { Connection } from './connections';
@@ -896,7 +896,7 @@ export default class OrganizationsHandler extends DefaultHandler {
       assets: organizations,
       existing,
       identifiers: this.identifiers,
-      allowDelete: !!this.config('AUTH0_ALLOW_DELETE'),
+      allowDelete: isDeleteAllowed(this.config),
     });
 
     log.debug(

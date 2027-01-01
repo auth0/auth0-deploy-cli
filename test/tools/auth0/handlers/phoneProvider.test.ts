@@ -310,5 +310,28 @@ describe('#phoneProviders handler', () => {
 
       await stageFn.apply(handler, [{ phoneProviders: [] }]);
     });
+
+    it('should not delete the phone provider when AUTH0_ALLOW_DELETE is the string false from an environment variable', async () => {
+      const auth0 = {
+        branding: {
+          phone: {
+            providers: {
+              list: () => Promise.resolve({ providers: [{ id: 'provider_123', name: 'twilio' }] }),
+              delete: () => {
+                throw new Error('was not expecting delete to be called');
+              },
+            },
+          },
+        },
+      };
+
+      const handler = new phoneProviderHandler({
+        client: auth0,
+        config: () => 'false',
+      });
+      const stageFn = Object.getPrototypeOf(handler).processChanges;
+
+      await stageFn.apply(handler, [{ phoneProviders: [] }]);
+    });
   });
 });
